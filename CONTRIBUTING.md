@@ -13,6 +13,7 @@ Este documento recoge las convenciones del libro y lo que hace falta para dar un
 | `docs/adr/` | Registro de decisiones sobre cómo se hace el libro. |
 | `mise.toml` | Versiones fijadas de Quarto y lychee, y la tarea `comprobar`. |
 | `scripts/comprobar.py` | Las comprobaciones automáticas de la definición de terminado. |
+| `tests/` | Las pruebas de esas comprobaciones. |
 | `lychee.toml` | Configuración de la comprobación de enlaces. |
 | `.github/workflows/libro.yml` | CI: comprueba cada PR y publica `main` en GitHub Pages. |
 
@@ -101,7 +102,7 @@ Un capítulo está terminado cuando:
 
 ## Comprobaciones automáticas
 
-`mise run comprobar` comprueba lo que puede comprobar una herramienta, y la CI lo lanza en cada PR:
+`mise run comprobar` comprueba lo que puede comprobar una herramienta, y la CI lo lanza en cada PR. Antes prueba el propio script con `mise run pruebas`. Comprueba:
 
 - que `quarto render` termina sin avisos, con lo que todas las citas y referencias cruzadas se resuelven;
 - que cada capítulo está en `_quarto.yml`, tiene un identificador `sec-…`, empieza por *El problema* y termina con *Compromisos*, *En resumen*, *Para profundizar* y *Fuentes*, este último vacío;
