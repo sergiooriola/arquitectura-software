@@ -11,7 +11,10 @@ Este documento recoge las convenciones del libro y lo que hace falta para dar un
 | `capitulos/<bloque>/<capitulo>.qmd` | Un archivo por capítulo, agrupados en una carpeta por bloque. |
 | `referencias.bib` | Bibliografía única del libro, en BibLaTeX. |
 | `docs/adr/` | Registro de decisiones sobre cómo se hace el libro. |
-| `mise.toml` | Versión fijada de Quarto. |
+| `mise.toml` | Versiones fijadas de Quarto y lychee, y la tarea `comprobar`. |
+| `scripts/comprobar.py` | Las comprobaciones automáticas de la definición de terminado. |
+| `lychee.toml` | Configuración de la comprobación de enlaces. |
+| `.github/workflows/libro.yml` | CI: comprueba cada PR y publica `main` en GitHub Pages. |
 
 Los nombres de archivo no llevan número. El orden de los capítulos lo da `_quarto.yml`, así que cambiarlo no rompe ni los enlaces ni las direcciones de las páginas.
 
@@ -92,10 +95,35 @@ Un capítulo está terminado cuando:
 2. define cada concepto antes de usarlo y enlaza los capítulos anteriores en que se apoya;
 3. cita una fuente vigente para cada cifra y cada afirmación que no sea evidente;
 4. tiene entre 3500 y 6500 palabras;
-5. el libro se renderiza sin avisos (`WARNING`), lo que garantiza que todas las citas y referencias cruzadas se resuelven;
+5. pasa `mise run comprobar`;
 6. se ha revisado renderizado, diagramas incluidos;
-7. ha pasado una revisión independiente de la exactitud técnica, de las fuentes y de la definición de los conceptos antes de su uso: lo confirmado está corregido y lo descartado, explicado en el commit.
+7. ha pasado una revisión independiente, que se describe más abajo: lo confirmado está corregido y lo descartado, explicado en la PR.
+
+## Comprobaciones automáticas
+
+`mise run comprobar` comprueba lo que puede comprobar una herramienta, y la CI lo lanza en cada PR:
+
+- que `quarto render` termina sin avisos, con lo que todas las citas y referencias cruzadas se resuelven;
+- que cada capítulo está en `_quarto.yml`, tiene un identificador `sec-…`, empieza por *El problema* y termina con *Compromisos*, *En resumen*, *Para profundizar* y *Fuentes*, este último vacío;
+- que cada diagrama tiene etiqueta y pie;
+- que la extensión está dentro de los límites;
+- que todos los enlaces del libro y de la documentación responden.
+
+Lo demás de la definición de terminado lo juzga la revisión.
+
+## Cómo se revisa un capítulo
+
+La revisión la hace alguien que no ha escrito el capítulo y que parte del texto, no de las conclusiones de su autor. Comprueba:
+
+- **la exactitud técnica:** que lo que se afirma es correcto y está vigente;
+- **las fuentes:** que cada fuente dice lo que se le atribuye, que es la vigente (el RFC no está obsoleto, el libro está en su última edición) y que ninguna cifra queda sin cita;
+- **el orden de los conceptos:** que ninguno se usa antes de definirse en ese capítulo o en uno anterior;
+- **las reglas de redacción** de este documento.
+
+## Flujo de trabajo
+
+Cada capítulo va en su propia rama y su propia PR, que cierra la incidencia del capítulo. Se fusiona cuando la revisión está hecha y la CI está en verde sobre el mismo commit. Al fusionar en `main`, la CI publica el libro en GitHub Pages.
 
 ## Commits
 
-Los mensajes siguen [Conventional Commits 1.0.0](https://www.conventionalcommits.org/es/v1.0.0/) y se escriben en castellano, como el libro. Los tipos son `docs` para el contenido, `build` para la configuración de Quarto y las herramientas, y `chore` para el mantenimiento. El ámbito es el identificador del capítulo: `docs(dns): escribe el capítulo sobre DNS`.
+Los mensajes siguen [Conventional Commits 1.0.0](https://www.conventionalcommits.org/es/v1.0.0/) y se escriben en castellano, como el libro. Los tipos son `docs` para el contenido, `build` para la configuración de Quarto y las herramientas, `ci` para la integración continua y `chore` para el mantenimiento. El ámbito es el identificador del capítulo: `docs(dns): escribe el capítulo sobre DNS`.
