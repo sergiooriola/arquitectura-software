@@ -6,7 +6,9 @@ Busca la amplitud antes que la profundidad: una base que abarque todo el campo, 
 
 ## Cómo leerla
 
-El libro está escrito con [Quarto](https://quarto.org/). Para leerlo en local hacen falta [mise](https://mise.jdx.dev/), que instala la versión de Quarto fijada en `mise.toml`, y un navegador:
+Se lee en la web: <https://sergiooriola.github.io/arquitectura-software/>. Si encuentras una errata o un dato que ha dejado de ser cierto, [abre una incidencia](https://github.com/sergiooriola/arquitectura-software/issues/new).
+
+El libro está escrito con [Quarto](https://quarto.org/). Para generarlo en local hacen falta [mise](https://mise.jdx.dev/), que instala las versiones de las herramientas fijadas en `mise.toml`, y un navegador:
 
 ```sh
 mise install
@@ -19,3 +21,7 @@ quarto preview
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): estructura del repositorio, plantilla de capítulo, reglas de redacción, convenciones de las fuentes y definición de terminado.
 - [docs/adr/](docs/adr/): las decisiones sobre cómo se hace el libro, empezando por [la elección de Quarto](docs/adr/0001-quarto-como-formato-del-libro.md).
+
+## Licencia
+
+El texto se publica bajo la licencia [Creative Commons Atribución 4.0 Internacional](LICENSE) (CC BY 4.0).
