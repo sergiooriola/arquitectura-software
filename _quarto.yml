@@ -1,0 +1,22 @@
+project:
+  type: book
+
+lang: es
+
+book:
+  title: "Arquitectura de software y de sistemas"
+  subtitle: "Una guía desde los fundamentos"
+  search: true
+  chapters:
+    - index.qmd
+
+# Una sola bibliografía para todo el libro: cada obra se describe una vez y los
+# capítulos la citan por su clave. No hay página de bibliografía global a
+# propósito: sin ella, Quarto cierra cada capítulo con la lista de lo que cita.
+bibliography: referencias.bib
+
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly

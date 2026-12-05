@@ -1,0 +1,21 @@
+# Sobre esta guía {.unnumbered}
+
+Esta guía recorre la arquitectura de software y de sistemas desde sus fundamentos, sin dar nada por sabido. Su propósito es la amplitud: ofrecer una base que abarque todo el campo, de modo que cualquier tema pueda estudiarse después a fondo en los recursos de referencia que se recomiendan al final de cada capítulo.
+
+Está pensada para leerse de principio a fin. Los capítulos se agrupan en bloques, cada uno se apoya en los anteriores y los enlaza cuando retoma una idea, y todos tienen una extensión que permite leerlos de una sentada.
+
+## Cómo está escrito cada capítulo {.unnumbered}
+
+Cada capítulo empieza por el problema que resuelve, porque una técnica solo se entiende del todo cuando se sabe qué dificultad la hizo necesaria. A partir de ahí avanza una idea cada vez: cada concepto se define antes de usar su nombre y se acompaña de un ejemplo concreto, trabajado paso a paso. Los ejemplos son inventados, pero realistas.
+
+En arquitectura casi nada es gratis: cada decisión mejora unas propiedades del sistema a costa de otras. Por eso los capítulos hacen explícitos esos compromisos, cuándo conviene cada opción y qué cuesta. Donde ayudan a ver las piezas o el flujo, hay diagramas.
+
+Cada capítulo termina con dos apartados. *Para profundizar* recomienda unos pocos recursos reconocidos para seguir estudiando el tema. *Fuentes* reúne las obras citadas en el capítulo.
+
+## Los términos {.unnumbered}
+
+En el trabajo, la mayoría de los términos se usan en inglés. La guía los da en castellano y, la primera vez que aparecen, añade el término inglés en cursiva: por ejemplo, latencia (*latency*).
+
+## Las fuentes {.unnumbered}
+
+Todo lo que se afirma está comprobado en fuentes de referencia vigentes: los estándares, como los RFC del IETF; la documentación oficial de cada tecnología, y los libros de referencia del sector, en su edición vigente. Ninguna cifra aparece sin su fuente. En los documentos que cambian con el tiempo, como la documentación de un producto, la referencia indica la fecha de consulta.

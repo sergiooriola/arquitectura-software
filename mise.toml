@@ -1,0 +1,4 @@
+# Herramientas del proyecto, con versión fijada para que todos rendericen igual.
+# `mise install` las instala; mise las pone en el PATH dentro de esta carpeta.
+[tools]
+"github:quarto-dev/quarto-cli" = "1.11.9"

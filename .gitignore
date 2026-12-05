@@ -1,0 +1,4 @@
+# Salidas de Quarto: se regeneran con `quarto render`.
+/_book/
+/.quarto/
+**/*.quarto_ipynb
