@@ -40,35 +40,45 @@ DIAGRAM_OPTION_PREFIX = {"mermaid": "%%|", "dot": "//|"}
 
 # Vallas de código de CommonMark: tres o más ` o ~, con sangría opcional.
 FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+INLINE_CODE = re.compile(r"(`+).+?\1")
+COMMENT_OPEN, COMMENT_CLOSE = "<!--", "-->"
 DIAGRAM_INFO = re.compile(r"^\s*\{(mermaid|dot)\b[^}]*\}")
 CHAPTER_TITLE = re.compile(r"^# .+ \{#sec-[a-z0-9-]+\}\s*$")
-HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+FIGURE_LABEL = re.compile(r"fig-[a-z0-9-]+")
 SCRIPT_BODY = re.compile(r"(<script\b[^>]*>).*?(</script>)", re.DOTALL | re.IGNORECASE)
 WORD = re.compile(r"\w+(?:[-'\u2019]\w+)*")  # \u2019: apóstrofo tipográfico
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 WARNING = re.compile(r"\bWARN(ING)?\b")
 
-
-def strip_comments(text: str) -> str:
-    """Quita los comentarios HTML, que Quarto no muestra, y conserva las líneas."""
-    return HTML_COMMENT.sub(lambda m: "\n" * m.group().count("\n"), text)
+Prose = list[tuple[int, str]]
+Blocks = list[tuple[int, list[str]]]
 
 
-def split_code(lines: list[str]) -> tuple[list[str], list[tuple[int, list[str]]]]:
-    """Separa la prosa de los bloques de código.
+def comment_start(text: str) -> int:
+    """Posición del primer `<!--` que no está en código en línea, o -1."""
+    masked = INLINE_CODE.sub(lambda m: " " * len(m.group()), text)
+    return masked.find(COMMENT_OPEN)
 
-    Los bloques se devuelven aparte, cada uno con el número de su primera línea.
+
+def split_code(lines: list[str]) -> tuple[Prose, Blocks]:
+    """Separa la prosa de los bloques de código y quita los comentarios HTML.
+
+    Recorre las líneas en orden, como Pandoc: un `<!--` dentro de un bloque o de
+    código en línea no abre un comentario, y lo que queda dentro de un
+    comentario no cuenta, aunque sea un bloque. Cada comentario se sustituye por
+    un espacio. Cada línea de prosa y cada bloque llevan su número de línea.
     """
-    prose: list[str] = []
-    blocks: list[tuple[int, list[str]]] = []
+    prose: Prose = []
+    blocks: Blocks = []
     closing = None
+    in_comment = False
     for number, line in enumerate(lines, start=1):
         if closing is not None:
             blocks[-1][1].append(line)
             if closing.match(line):
                 closing = None
             continue
-        match = FENCE_OPEN.match(line)
+        match = None if in_comment else FENCE_OPEN.match(line)
         # En una valla de comillas invertidas, la información no lleva más comillas.
         if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
             fence = match.group(1)
@@ -76,8 +86,25 @@ def split_code(lines: list[str]) -> tuple[list[str], list[tuple[int, list[str]]]
                 rf"^[ \t]*{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$"
             )
             blocks.append((number, [line]))
-        else:
-            prose.append(line)
+            continue
+        text, rest = "", line
+        while rest:
+            if in_comment:
+                end = rest.find(COMMENT_CLOSE)
+                if end == -1:
+                    break
+                text += " "
+                rest = rest[end + len(COMMENT_CLOSE) :]
+                in_comment = False
+            else:
+                start = comment_start(rest)
+                if start == -1:
+                    text += rest
+                    break
+                text += rest[:start]
+                rest = rest[start + len(COMMENT_OPEN) :]
+                in_comment = True
+        prose.append((number, text))
     return prose, blocks
 
 
@@ -93,8 +120,9 @@ def diagram_options(block: list[str], prefix: str) -> dict[str, str]:
         line = raw.strip()
         if not line.startswith(prefix):
             break
-        key, _, value = line.removeprefix(prefix).partition(":")
-        options[key.strip()] = value.strip().strip("\"'")
+        key, colon, value = line.removeprefix(prefix).partition(":")
+        if colon:
+            options[key.strip()] = value.strip().strip("\"'").strip()
     return options
 
 
@@ -126,8 +154,8 @@ def check_chapter(rel: str, text: str, chapters: set[str]) -> tuple[list[str], i
 
     `chapters` son los archivos que el libro tiene como capítulos.
     """
-    lines = strip_comments(text).splitlines()
-    prose, blocks = split_code(lines)
+    prose, blocks = split_code(text.splitlines())
+    lines = [line for _, line in prose]
     errors: list[str] = []
 
     if rel not in chapters:
@@ -136,25 +164,25 @@ def check_chapter(rel: str, text: str, chapters: set[str]) -> tuple[list[str], i
             "dentro de su bloque."
         )
 
-    titles = [line for line in prose if line.startswith("# ")]
+    titles = [line for line in lines if line.startswith("# ")]
     if len(titles) != 1 or not CHAPTER_TITLE.match(titles[0]):
         errors.append(
             "debe tener un único título de nivel 1 con identificador: "
             "`# Título {#sec-identificador}`."
         )
 
-    sections = [s for s in map(section_title, prose) if s is not None]
+    sections = [s for s in map(section_title, lines) if s is not None]
     if not sections or sections[0] != FIRST_SECTION:
         errors.append(f"el primer apartado debe ser `## {FIRST_SECTION}`.")
     if sections[-len(LAST_SECTIONS) :] != LAST_SECTIONS:
         expected = ", ".join(f"`## {s}`" for s in LAST_SECTIONS)
         errors.append(f"debe terminar con estos apartados, en este orden: {expected}.")
 
-    # Sobre todas las líneas, no solo la prosa: un bloque de código también sobra.
-    sources = [
-        i for i, line in enumerate(lines) if section_title(line) == SOURCES_SECTION
-    ]
-    if sources and any(line.strip() for line in lines[sources[-1] + 1 :]):
+    sources = [n for n, line in prose if section_title(line) == SOURCES_SECTION]
+    if sources and (
+        any(line.strip() for n, line in prose if n > sources[-1])
+        or any(n > sources[-1] for n, _ in blocks)
+    ):
         errors.append(
             f"`## {SOURCES_SECTION}` debe quedar vacío: Quarto pone debajo "
             "la lista de obras citadas (véase el ADR 0001)."
@@ -166,7 +194,7 @@ def check_chapter(rel: str, text: str, chapters: set[str]) -> tuple[list[str], i
             continue
         prefix = DIAGRAM_OPTION_PREFIX[match.group(1)]
         options = diagram_options(block, prefix)
-        if not options.get("label", "").startswith("fig-") or not options.get(
+        if not FIGURE_LABEL.fullmatch(options.get("label", "")) or not options.get(
             "fig-cap"
         ):
             errors.append(
@@ -175,7 +203,7 @@ def check_chapter(rel: str, text: str, chapters: set[str]) -> tuple[list[str], i
                 "al principio del bloque."
             )
 
-    words = count_words(prose)
+    words = count_words(lines)
     low, high = WORD_LIMITS.get(rel, DEFAULT_WORD_LIMITS)
     if not low <= words <= high:
         errors.append(
@@ -253,7 +281,7 @@ def check_links(site_url: str) -> bool:
                 "--config",
                 "lychee.toml",
                 "--remap",
-                f"^{re.escape(site_url)} {book.as_uri()}/",
+                f"^{re.escape(site_url.rstrip('/'))}(?:/|$) {book.as_uri()}/",
                 f"{book}/**/*.html",
                 "*.md",
                 "docs/**/*.md",

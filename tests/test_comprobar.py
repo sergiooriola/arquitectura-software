@@ -60,6 +60,10 @@ class CheckChapterTest(unittest.TestCase):
         text = chapter().replace("## El problema", "<!--\n## El problema\n-->")
         self.assertTrue(any("El problema" in e for e in errors(text)))
 
+    def test_heading_after_inline_comment_is_not_a_section(self):
+        text = chapter().replace("## El problema", "<!-- nota -->## El problema")
+        self.assertTrue(any("El problema" in e for e in errors(text)))
+
     def test_commented_diagram_is_not_checked(self):
         diagram = "<!--\n```{mermaid}\nflowchart LR\n```\n-->"
         self.assertEqual(errors(chapter(diagram)), [])
@@ -78,6 +82,24 @@ class CheckChapterTest(unittest.TestCase):
     def test_diagram_caption_must_not_be_empty(self):
         diagram = '```{mermaid}\n%%| label: fig-a\n%%| fig-cap: ""\nflowchart LR\n```'
         self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
+
+    def test_diagram_caption_must_not_be_blank(self):
+        diagram = '```{mermaid}\n%%| label: fig-a\n%%| fig-cap: "  "\nflowchart LR\n```'
+        self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
+
+    def test_diagram_label_needs_an_identifier(self):
+        diagram = (
+            '```{mermaid}\n%%| label: fig-\n%%| fig-cap: "Pie."\nflowchart LR\n```'
+        )
+        self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
+
+    def test_diagram_after_comment_opening_in_inline_code_is_checked(self):
+        diagram = (
+            "Un comentario empieza por `<!--`.\n\n"
+            '```{mermaid}\n%%| label: fig-a\n%%| fig-cap: "Pie."\n'
+            "flowchart LR\n  A --> B\n```"
+        )
+        self.assertEqual(errors(chapter(diagram)), [])
 
     def test_diagram_label_is_read_by_key(self):
         diagram = (
@@ -118,19 +140,36 @@ class SplitCodeTest(unittest.TestCase):
     def test_tilde_fence_and_longer_closing_fence(self):
         lines = ["antes", "~~~", "## no es un apartado", "~~~~", "después"]
         prose, blocks = comprobar.split_code(lines)
-        self.assertEqual(prose, ["antes", "después"])
+        self.assertEqual(prose, [(1, "antes"), (5, "después")])
         self.assertEqual(blocks, [(2, lines[1:4])])
 
     def test_shorter_fence_does_not_close_block(self):
         lines = ["````markdown", "```", "texto", "````", "después"]
         prose, _ = comprobar.split_code(lines)
-        self.assertEqual(prose, ["después"])
+        self.assertEqual(prose, [(5, "después")])
 
     def test_inline_code_is_not_a_fence(self):
         lines = ["```texto``` en línea", "## Apartado"]
         prose, blocks = comprobar.split_code(lines)
-        self.assertEqual(prose, lines)
+        self.assertEqual([line for _, line in prose], lines)
         self.assertEqual(blocks, [])
+
+    def test_comment_is_replaced_by_a_space(self):
+        prose, _ = comprobar.split_code(["dos<!-- nota -->palabras"])
+        self.assertEqual(prose, [(1, "dos palabras")])
+
+    def test_block_inside_comment_is_ignored(self):
+        # Sin flechas `-->`: la primera cerraría el comentario, también en Pandoc.
+        lines = ["<!--", "```{mermaid}", "A --- B", "```", "-->", "después"]
+        prose, blocks = comprobar.split_code(lines)
+        self.assertEqual(blocks, [])
+        self.assertEqual(prose[-1], (6, "después"))
+
+    def test_comment_opening_in_code_does_not_count(self):
+        lines = ["Empieza por `<!--`.", "```html", "<!--", "```", "A --> B"]
+        prose, blocks = comprobar.split_code(lines)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(prose[-1], (5, "A --> B"))
 
 
 class CountWordsTest(unittest.TestCase):
@@ -141,12 +180,6 @@ class CountWordsTest(unittest.TestCase):
             "<https://example.com/a>",
         ]
         self.assertEqual(comprobar.count_words(prose), 3)
-
-
-class StripCommentsTest(unittest.TestCase):
-    def test_keeps_line_numbers(self):
-        text = "uno\n<!-- dos\ntres -->\ncuatro"
-        self.assertEqual(comprobar.strip_comments(text), "uno\n\n\ncuatro")
 
 
 class ScriptBodyTest(unittest.TestCase):
