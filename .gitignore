@@ -2,3 +2,9 @@
 /_book/
 /.quarto/
 **/*.quarto_ipynb
+
+# Caché de la comprobación de enlaces (lychee).
+/.lycheecache
+
+# Python.
+__pycache__/

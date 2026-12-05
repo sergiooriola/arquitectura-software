@@ -1,4 +1,9 @@
-# Herramientas del proyecto, con versión fijada para que todos rendericen igual.
-# `mise install` las instala; mise las pone en el PATH dentro de esta carpeta.
+# Herramientas del proyecto, con versión fijada para que el libro se genere
+# igual en local y en la CI. `mise install` las instala.
 [tools]
 "github:quarto-dev/quarto-cli" = "1.11.9"
+lychee = "0.24.2"
+
+[tasks.comprobar]
+description = "Genera el libro y comprueba avisos, estructura de los capítulos y enlaces"
+run = "python3 scripts/comprobar.py"
