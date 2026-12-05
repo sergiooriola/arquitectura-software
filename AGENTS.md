@@ -6,7 +6,7 @@ Lo pendiente son las incidencias de GitHub: una por capítulo, agrupadas en un h
 
 ## Comandos
 
-- `mise install`: instala las versiones de Quarto y lychee fijadas en `mise.toml`.
+- `mise install`: instala las versiones de Quarto, lychee y Python fijadas en `mise.toml`.
 - `mise run comprobar`: prueba las comprobaciones (`mise run pruebas`), genera el libro y lanza las comprobaciones automáticas. Tiene que pasar antes de abrir la PR.
 - `quarto preview`: sirve el libro en local y lo actualiza al guardar.
 

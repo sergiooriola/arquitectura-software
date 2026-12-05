@@ -3,12 +3,14 @@
 [tools]
 "github:quarto-dev/quarto-cli" = "1.11.9"
 lychee = "0.24.2"
+# Para scripts/comprobar.py y sus pruebas, que solo usan la biblioteca estándar.
+python = "3.15.2"
 
 [tasks.pruebas]
 description = "Prueba las comprobaciones automáticas"
-run = "python3 -m unittest discover -s tests"
+run = "python -m unittest discover -s tests"
 
 [tasks.comprobar]
 description = "Genera el libro y comprueba avisos, estructura de los capítulos y enlaces"
 depends = ["pruebas"]
-run = "python3 scripts/comprobar.py"
+run = "python scripts/comprobar.py"

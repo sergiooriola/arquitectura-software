@@ -11,7 +11,7 @@ Este documento recoge las convenciones del libro y lo que hace falta para dar un
 | `capitulos/<bloque>/<capitulo>.qmd` | Un archivo por capítulo, agrupados en una carpeta por bloque. |
 | `referencias.bib` | Bibliografía única del libro, en BibLaTeX. |
 | `docs/adr/` | Registro de decisiones sobre cómo se hace el libro. |
-| `mise.toml` | Versiones fijadas de Quarto y lychee, y la tarea `comprobar`. |
+| `mise.toml` | Versiones fijadas de Quarto, lychee y Python, y las tareas `pruebas` y `comprobar`. |
 | `scripts/comprobar.py` | Las comprobaciones automáticas de la definición de terminado. |
 | `tests/` | Las pruebas de esas comprobaciones. |
 | `lychee.toml` | Configuración de la comprobación de enlaces. |
@@ -105,10 +105,10 @@ Un capítulo está terminado cuando:
 `mise run comprobar` comprueba lo que puede comprobar una herramienta, y la CI lo lanza en cada PR. Antes prueba el propio script con `mise run pruebas`. Comprueba:
 
 - que `quarto render` termina sin avisos, con lo que todas las citas y referencias cruzadas se resuelven;
-- que cada capítulo está en `_quarto.yml`, tiene un identificador `sec-…`, empieza por *El problema* y termina con *Compromisos*, *En resumen*, *Para profundizar* y *Fuentes*, este último vacío;
+- que cada capítulo está en la lista de capítulos de `_quarto.yml`, tiene un identificador `sec-…`, empieza por *El problema* y termina con *Compromisos*, *En resumen*, *Para profundizar* y *Fuentes*, este último vacío;
 - que cada diagrama tiene etiqueta y pie;
 - que la extensión está dentro de los límites;
-- que todos los enlaces del libro y de la documentación responden.
+- que todos los enlaces del libro y de la documentación responden; los que apuntan a la web del libro se comprueban contra el libro recién generado.
 
 Lo demás de la definición de terminado lo juzga la revisión.
 
