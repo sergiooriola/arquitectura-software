@@ -3,7 +3,7 @@
 
 1. Genera el libro con `quarto render` y falla si Quarto emite algún aviso,
    por ejemplo por una cita o una referencia cruzada que no se resuelve.
-2. Comprueba cada capítulo de `capitulos/`: que está en `_quarto.yml`, su
+2. Comprueba cada capítulo de `capitulos/`: que es un capítulo del libro, su
    identificador, los apartados obligatorios y su orden, el pie y la etiqueta
    de cada diagrama, y su extensión.
 3. Comprueba con lychee los enlaces del libro generado y de la documentación.
@@ -11,16 +11,17 @@
 Se lanza con `mise run comprobar`. Las reglas están en CONTRIBUTING.md.
 """
 
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHAPTERS_DIR = ROOT / "capitulos"
-BOOK_CONFIG = ROOT / "_quarto.yml"
 BOOK_DIR = ROOT / "_book"
 
 DEFAULT_WORD_LIMITS = (3500, 6500)
@@ -41,9 +42,16 @@ DIAGRAM_OPTION_PREFIX = {"mermaid": "%%|", "dot": "//|"}
 FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 DIAGRAM_INFO = re.compile(r"^\s*\{(mermaid|dot)\b[^}]*\}")
 CHAPTER_TITLE = re.compile(r"^# .+ \{#sec-[a-z0-9-]+\}\s*$")
-WORD = re.compile(r"\w+(?:[-'’]\w+)*")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+SCRIPT_BODY = re.compile(r"(<script\b[^>]*>).*?(</script>)", re.DOTALL | re.IGNORECASE)
+WORD = re.compile(r"\w+(?:[-'\u2019]\w+)*")  # \u2019: apóstrofo tipográfico
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 WARNING = re.compile(r"\bWARN(ING)?\b")
+
+
+def strip_comments(text: str) -> str:
+    """Quita los comentarios HTML, que Quarto no muestra, y conserva las líneas."""
+    return HTML_COMMENT.sub(lambda m: "\n" * m.group().count("\n"), text)
 
 
 def split_code(lines: list[str]) -> tuple[list[str], list[tuple[int, list[str]]]]:
@@ -78,10 +86,27 @@ def section_title(line: str) -> str | None:
     return line[3:].strip() if line.startswith("## ") else None
 
 
-def is_listed(rel: str, book_config: str) -> bool:
-    """Indica si el capítulo es una entrada activa (no comentada) de _quarto.yml."""
-    entry = rf"^[ \t]*-[ \t]+['\"]?{re.escape(rel)}['\"]?[ \t]*(?:#.*)?$"
-    return re.search(entry, book_config, re.MULTILINE) is not None
+def diagram_options(block: list[str], prefix: str) -> dict[str, str]:
+    """Lee las opciones `clave: valor` con que empieza un bloque de diagrama."""
+    options: dict[str, str] = {}
+    for raw in block[1:]:
+        line = raw.strip()
+        if not line.startswith(prefix):
+            break
+        key, _, value = line.removeprefix(prefix).partition(":")
+        options[key.strip()] = value.strip().strip("\"'")
+    return options
+
+
+def chapter_files(entries: list) -> set[str]:
+    """Los archivos de una lista de capítulos de Quarto, con los de cada parte."""
+    files: set[str] = set()
+    for entry in entries:
+        if isinstance(entry, str):
+            files.add(entry)
+        else:
+            files |= chapter_files(entry.get("chapters", []))
+    return files
 
 
 def is_warning(line: str) -> bool:
@@ -90,20 +115,26 @@ def is_warning(line: str) -> bool:
 
 def count_words(prose: list[str]) -> int:
     text = "\n".join(prose)
-    text = re.sub(r"<!--.*?-->", " ", text, flags=re.DOTALL)
     text = re.sub(r"\[[^\]]*@[^\]]*\]", " ", text)  # citas [@clave]
     text = re.sub(r"\{[^}]*\}", " ", text)  # atributos {#id .clase}
     text = re.sub(r"https?://\S+", " ", text)
     return len(WORD.findall(text))
 
 
-def check_chapter(rel: str, text: str, book_config: str) -> tuple[list[str], int]:
-    """Comprueba un capítulo y devuelve sus errores y su número de palabras."""
-    prose, blocks = split_code(text.splitlines())
+def check_chapter(rel: str, text: str, chapters: set[str]) -> tuple[list[str], int]:
+    """Comprueba un capítulo y devuelve sus errores y su número de palabras.
+
+    `chapters` son los archivos que el libro tiene como capítulos.
+    """
+    lines = strip_comments(text).splitlines()
+    prose, blocks = split_code(lines)
     errors: list[str] = []
 
-    if not is_listed(rel, book_config):
-        errors.append("no está en _quarto.yml: añádelo a `chapters` en su bloque.")
+    if rel not in chapters:
+        errors.append(
+            "no es un capítulo del libro: añádelo a `chapters` en _quarto.yml, "
+            "dentro de su bloque."
+        )
 
     titles = [line for line in prose if line.startswith("# ")]
     if len(titles) != 1 or not CHAPTER_TITLE.match(titles[0]):
@@ -119,10 +150,11 @@ def check_chapter(rel: str, text: str, book_config: str) -> tuple[list[str], int
         expected = ", ".join(f"`## {s}`" for s in LAST_SECTIONS)
         errors.append(f"debe terminar con estos apartados, en este orden: {expected}.")
 
+    # Sobre todas las líneas, no solo la prosa: un bloque de código también sobra.
     sources = [
-        i for i, line in enumerate(prose) if section_title(line) == SOURCES_SECTION
+        i for i, line in enumerate(lines) if section_title(line) == SOURCES_SECTION
     ]
-    if sources and any(line.strip() for line in prose[sources[-1] + 1 :]):
+    if sources and any(line.strip() for line in lines[sources[-1] + 1 :]):
         errors.append(
             f"`## {SOURCES_SECTION}` debe quedar vacío: Quarto pone debajo "
             "la lista de obras citadas (véase el ADR 0001)."
@@ -133,18 +165,14 @@ def check_chapter(rel: str, text: str, book_config: str) -> tuple[list[str], int
         if not match:
             continue
         prefix = DIAGRAM_OPTION_PREFIX[match.group(1)]
-        options = []
-        for line in block[1:]:
-            if not line.lstrip().startswith(prefix):
-                break
-            options.append(line)
-        if not any("label: fig-" in o for o in options) or not any(
-            "fig-cap:" in o for o in options
+        options = diagram_options(block, prefix)
+        if not options.get("label", "").startswith("fig-") or not options.get(
+            "fig-cap"
         ):
             errors.append(
                 f"el diagrama {match.group(1)} de la línea {number} necesita "
-                f'`{prefix} label: fig-…` y `{prefix} fig-cap: "…"` al principio '
-                "del bloque."
+                f'`{prefix} label: fig-…` y `{prefix} fig-cap: "…"`, no vacío, '
+                "al principio del bloque."
             )
 
     words = count_words(prose)
@@ -159,14 +187,13 @@ def check_chapter(rel: str, text: str, book_config: str) -> tuple[list[str], int
     return [f"{rel}: {e}" for e in errors], words
 
 
-def check_chapters() -> list[str]:
+def check_chapters(chapters: set[str]) -> list[str]:
     print("\nComprobando la estructura de los capítulos…")
-    book_config = BOOK_CONFIG.read_text(encoding="utf-8")
     errors: list[str] = []
     for path in sorted(CHAPTERS_DIR.rglob("*.qmd")):
         rel = path.relative_to(ROOT).as_posix()
         chapter_errors, words = check_chapter(
-            rel, path.read_text(encoding="utf-8"), book_config
+            rel, path.read_text(encoding="utf-8"), chapters
         )
         errors += chapter_errors
         print(f"  {rel}: {words} palabras")
@@ -197,28 +224,53 @@ def render() -> list[str]:
     return warnings
 
 
-def check_links() -> bool:
-    print("\nComprobando enlaces con lychee…", flush=True)
+def book_config() -> dict:
+    """La configuración del libro tal como la entiende Quarto."""
     result = subprocess.run(
-        [
-            "lychee",
-            "--config",
-            "lychee.toml",
-            "_book/**/*.html",
-            "*.md",
-            "docs/**/*.md",
-        ],
-        cwd=ROOT,
-        check=False,
+        ["quarto", "inspect"], cwd=ROOT, capture_output=True, text=True, check=True
     )
+    return json.loads(result.stdout)["config"]["book"]
+
+
+def check_links(site_url: str) -> bool:
+    """Comprueba con lychee los enlaces de una copia del libro y de la documentación.
+
+    En la copia, los scripts van vacíos: lychee 0.24.2 deja de leer enlaces tras
+    un `<` dentro de un script, como el `i<links.length` de los de Quarto, y se
+    saltaría los del pie de página. Los enlaces a la web del libro se comprueban
+    contra la copia, que es lo que se va a publicar.
+    """
+    print("\nComprobando enlaces con lychee…", flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        book = Path(tmp) / "_book"
+        shutil.copytree(BOOK_DIR, book)
+        for page in book.rglob("*.html"):
+            html = page.read_text(encoding="utf-8")
+            page.write_text(SCRIPT_BODY.sub(r"\1\2", html), encoding="utf-8")
+        result = subprocess.run(
+            [
+                "lychee",
+                "--config",
+                "lychee.toml",
+                "--remap",
+                f"^{re.escape(site_url)} {book.as_uri()}/",
+                f"{book}/**/*.html",
+                "*.md",
+                "docs/**/*.md",
+            ],
+            cwd=ROOT,
+            check=False,
+        )
     return result.returncode == 0
 
 
 def main() -> None:
     warnings = render()
+    book = book_config()
+    chapters = chapter_files(book.get("chapters", []) + book.get("appendices", []))
 
-    errors = check_chapters()
-    links_ok = check_links()
+    errors = check_chapters(chapters)
+    links_ok = check_links(book["site-url"])
 
     failed = False
     if warnings:

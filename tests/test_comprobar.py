@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import comprobar
 
 REL = "capitulos/bloque/capitulo.qmd"
-CONFIG = f"book:\n  chapters:\n    - index.qmd\n    - {REL}\n"
 FILLER = "palabra " * 4000
 
 
@@ -25,20 +24,16 @@ def chapter(body: str = "", sources: str = "") -> str:
     )
 
 
-def errors(text: str, config: str = CONFIG) -> list[str]:
-    return comprobar.check_chapter(REL, text, config)[0]
+def errors(text: str, chapters: frozenset[str] = frozenset({REL})) -> list[str]:
+    return comprobar.check_chapter(REL, text, set(chapters))[0]
 
 
 class CheckChapterTest(unittest.TestCase):
     def test_valid_chapter_passes(self):
         self.assertEqual(errors(chapter()), [])
 
-    def test_chapter_missing_from_config(self):
-        self.assertIn("no está en _quarto.yml", errors(chapter(), "book:\n")[0])
-
-    def test_commented_chapter_does_not_count_as_listed(self):
-        config = f"book:\n  chapters:\n    # - {REL}\n"
-        self.assertIn("no está en _quarto.yml", errors(chapter(), config)[0])
+    def test_chapter_missing_from_book(self):
+        self.assertIn("no es un capítulo del libro", errors(chapter(), frozenset())[0])
 
     def test_title_needs_identifier(self):
         text = chapter().replace(" {#sec-titulo}", "")
@@ -57,6 +52,18 @@ class CheckChapterTest(unittest.TestCase):
         text = text.replace("## Fuentes {.unnumbered}", "## Fuentes {.unnumbered}  ")
         self.assertTrue(any("debe quedar vacío" in e for e in errors(text)))
 
+    def test_sources_must_not_contain_code(self):
+        text = chapter(sources="\n```text\nreferencia\n```\n")
+        self.assertTrue(any("debe quedar vacío" in e for e in errors(text)))
+
+    def test_commented_section_does_not_count(self):
+        text = chapter().replace("## El problema", "<!--\n## El problema\n-->")
+        self.assertTrue(any("El problema" in e for e in errors(text)))
+
+    def test_commented_diagram_is_not_checked(self):
+        diagram = "<!--\n```{mermaid}\nflowchart LR\n```\n-->"
+        self.assertEqual(errors(chapter(diagram)), [])
+
     def test_diagram_needs_label_and_caption(self):
         diagram = "```{mermaid}\nflowchart LR\n  A --> B\n```"
         self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
@@ -67,6 +74,17 @@ class CheckChapterTest(unittest.TestCase):
             "flowchart LR\n  A --> B\n```"
         )
         self.assertEqual(errors(chapter(diagram)), [])
+
+    def test_diagram_caption_must_not_be_empty(self):
+        diagram = '```{mermaid}\n%%| label: fig-a\n%%| fig-cap: ""\nflowchart LR\n```'
+        self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
+
+    def test_diagram_label_is_read_by_key(self):
+        diagram = (
+            '```{mermaid}\n%%| fig-alt: "label: fig-a"\n%%| fig-cap: "Pie."\n'
+            "flowchart LR\n```"
+        )
+        self.assertTrue(any("diagrama mermaid" in e for e in errors(chapter(diagram))))
 
     def test_diagram_options_only_count_at_the_top(self):
         diagram = (
@@ -81,6 +99,19 @@ class CheckChapterTest(unittest.TestCase):
     def test_word_limits(self):
         short = chapter().replace(FILLER, "pocas palabras")
         self.assertTrue(any("palabras y debe tener" in e for e in errors(short)))
+
+
+class ChapterFilesTest(unittest.TestCase):
+    def test_includes_chapters_inside_parts(self):
+        entries = [
+            "index.qmd",
+            {"part": "capitulos/bloque/index.qmd", "chapters": [REL]},
+            {"part": "Otro bloque", "chapters": ["capitulos/otro/a.qmd"]},
+        ]
+        self.assertEqual(
+            comprobar.chapter_files(entries),
+            {"index.qmd", REL, "capitulos/otro/a.qmd"},
+        )
 
 
 class SplitCodeTest(unittest.TestCase):
@@ -103,13 +134,28 @@ class SplitCodeTest(unittest.TestCase):
 
 
 class CountWordsTest(unittest.TestCase):
-    def test_ignores_citations_attributes_urls_and_comments(self):
+    def test_ignores_citations_attributes_and_urls(self):
         prose = [
             "Dos palabras [@rfc9110, sec. 9.2.2].",
             "## Título {.unnumbered}",
-            "<https://example.com/a> <!-- comentario largo -->",
+            "<https://example.com/a>",
         ]
         self.assertEqual(comprobar.count_words(prose), 3)
+
+
+class StripCommentsTest(unittest.TestCase):
+    def test_keeps_line_numbers(self):
+        text = "uno\n<!-- dos\ntres -->\ncuatro"
+        self.assertEqual(comprobar.strip_comments(text), "uno\n\n\ncuatro")
+
+
+class ScriptBodyTest(unittest.TestCase):
+    def test_empties_scripts_and_keeps_links(self):
+        html = '<script id="a">for (i=0; i<n; i++) {}</script><a href="x">x</a>'
+        self.assertEqual(
+            comprobar.SCRIPT_BODY.sub(r"\1\2", html),
+            '<script id="a"></script><a href="x">x</a>',
+        )
 
 
 class WarningTest(unittest.TestCase):

@@ -1,5 +1,6 @@
 # Comprobación de enlaces con lychee: https://lychee.cli.rs/
-# La lanza scripts/comprobar.py sobre el libro generado y la documentación.
+# La lanza scripts/comprobar.py sobre una copia del libro generado y sobre la
+# documentación. Los enlaces a la web del libro los redirige a esa copia.
 
 no_progress = true
 cache = true
@@ -10,10 +11,3 @@ timeout = 30
 accept = ["200..=299", "429"]
 scheme = ["https", "http", "file"]
 include_fragments = "full"
-
-# Archivos internos de Quarto: no son contenido del libro.
-exclude_path = ["^_book/site_libs/", "^_book/search\\.json$"]
-
-# La web del propio libro: una página nueva no existe hasta que se publica, y
-# la publicación ya la comprueba el trabajo `publicar` de la CI.
-exclude = ['^https://sergiooriola\.github\.io/arquitectura-software/']
