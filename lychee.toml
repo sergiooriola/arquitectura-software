@@ -1,0 +1,19 @@
+# Comprobación de enlaces con lychee: https://lychee.cli.rs/
+# La lanza scripts/comprobar.py sobre el libro generado y la documentación.
+
+no_progress = true
+cache = true
+max_cache_age = "1d"
+max_retries = 3
+timeout = 30
+# 429 significa que el servidor limita la tasa de peticiones: el enlace existe.
+accept = ["200..=299", "429"]
+scheme = ["https", "http", "file"]
+include_fragments = "full"
+
+# Archivos internos de Quarto: no son contenido del libro.
+exclude_path = ["^_book/site_libs/", "^_book/search\\.json$"]
+
+# La web del propio libro: una página nueva no existe hasta que se publica, y
+# la publicación ya la comprueba el trabajo `publicar` de la CI.
+exclude = ['^https://sergiooriola\.github\.io/arquitectura-software/']
