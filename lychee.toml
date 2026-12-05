@@ -16,3 +16,7 @@ include_fragments = "full"
 # existe (200) o no (404). Si se siguiera la redirección, varias editoriales
 # (ACM, INFORMS, Emerald) responden 403 a los robots aunque el artículo exista.
 remap = ['^https://doi\.org/(.+)$ https://doi.org/api/handles/$1']
+
+# iso.org rechaza a lychee con un 403, en la CI y en local, aunque la página
+# exista: bloquea a los robots.
+exclude = ['^https://www\.iso\.org/']
