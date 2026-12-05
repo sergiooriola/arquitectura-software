@@ -23,5 +23,5 @@ bibliography: referencias.bib
 format:
   html:
     theme:
-      light: flatly
-      dark: darkly
+      light: [flatly, estilos/claro.scss]
+      dark: [darkly, estilos/oscuro.scss]

@@ -1,0 +1,10 @@
+/*-- scss:defaults --*/
+
+// Colores de los diagramas de Mermaid en el tema oscuro. Por defecto, Quarto
+// deriva los subgrafos de $body-color, que en darkly es blanco, y usa
+// $primary, un azul oscuro, para el texto de los nodos y un gris oscuro para
+// las flechas y sus mensajes: sobre el fondo negro, nada de eso se lee.
+$mermaid-fg-color--lightest: #303030;
+$mermaid-fg-color--lighter: #5a5a5a;
+$mermaid-label-fg-color: #ffffff;
+$mermaid-edge-color: #adb5bd;

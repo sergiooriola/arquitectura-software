@@ -1,0 +1,6 @@
+/*-- scss:defaults --*/
+
+// Fondo y borde de los subgrafos de Mermaid. Quarto los deriva por defecto de
+// $body-color, que en flatly es oscuro, y los nodos de dentro no se leen.
+$mermaid-fg-color--lightest: #ecf0f1;
+$mermaid-fg-color--lighter: #b4bcc2;
