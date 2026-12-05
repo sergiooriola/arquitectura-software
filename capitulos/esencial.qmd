@@ -1,0 +1,419 @@
+# Lo esencial {#sec-esencial}
+
+Este capítulo resume el libro entero. Recorre todo el campo con un solo caso que va creciendo y se detiene en las ideas que más rinden: las que aparecen detrás de casi todas las decisiones de arquitectura. Quien lo lea tendrá un mapa completo y el vocabulario básico; cada bloque posterior retoma una de sus partes y la desarrolla a fondo.
+
+## El problema
+
+Una empresa inventada vende entradas para conciertos por internet. Empezó con una aplicación sencilla: un programa que se ejecuta en un servidor, un ordenador que atiende peticiones de otros a través de la red. El programa muestra los conciertos, guarda las compras en una base de datos, que es un programa especializado en almacenar datos y consultarlos, y cobra a través de la pasarela de pago de otra empresa. Durante meses funciona sin sobresaltos, con unos cientos de compras al día.
+
+Un martes a las diez de la mañana sale a la venta la gira de un grupo muy popular: 50 000 entradas para 200 000 personas que esperan con el navegador abierto (las cifras del ejemplo son inventadas). En pocos minutos pasan cuatro cosas:
+
+- las páginas tardan diez segundos en cargar y muchas acaban en error;
+- el último asiento libre de una fila se vende a dos personas;
+- algunos clientes pagan dos veces: el pago tardó, la página mostró un error y volvieron a pulsar «Pagar»;
+- nadie en la empresa sabe qué está fallando ni dónde.
+
+Ninguno de estos fallos es un error de programación en el sentido habitual: cada función hace lo que dice. Lo que falla es cómo están organizadas las piezas y cómo se comportan cuando llega mucha gente a la vez, cuando dos operaciones coinciden o cuando una llamada por la red no responde. Ese es el terreno de la arquitectura de *software* y de sistemas.
+
+El capítulo acompaña a la plataforma desde ese martes hasta un diseño capaz de aguantar el siguiente gran estreno. Por el camino aparece, una vez y en breve, cada idea central del libro.
+
+## Qué es la arquitectura
+
+Bass, Clements y Kazman definen la arquitectura de *software* de un sistema como el conjunto de estructuras necesarias para razonar sobre él; esas estructuras están hechas de elementos de *software*, de las relaciones entre ellos y de las propiedades de unos y otras [@bass2021software]. En la plataforma, un elemento es el módulo que gestiona los asientos; una relación, que el módulo de pagos llama a la pasarela por la red; una propiedad, cuánto tarda esa pasarela en responder. Con esas tres cosas a la vista se puede razonar sobre qué pasará el día del estreno.
+
+No todo lo que hay en el código es arquitectura. Ralph Johnson lo resumió diciendo que la arquitectura trata de «lo importante, sea lo que sea», y Martin Fowler añade una pista práctica para reconocerlo: lo importante suele ser lo que la gente percibe como difícil de cambiar [@fowler2003who]. Cambiar el nombre de una función cuesta minutos; cambiar la base de datos o la forma en que se comunican dos partes del sistema puede costar meses. Las decisiones del segundo tipo son las que merecen pensarse antes.
+
+La arquitectura no busca solo que el sistema haga lo que debe, sino que lo haga bien en ciertos aspectos: rápido, sin caerse, de forma segura, fácil de modificar. Esas propiedades se llaman atributos de calidad (*quality attributes*). La norma ISO/IEC 25010:2023 las ordena en un modelo de características de calidad del producto, entre ellas la eficiencia de desempeño, la fiabilidad, la seguridad y la mantenibilidad [@iso2023systems].
+
+Los atributos de calidad compiten entre sí. Guardar una copia de los datos cerca del usuario hace que las lecturas sean más rápidas, pero esa copia puede quedarse desfasada; cifrar todo mejora la seguridad, pero consume tiempo de cálculo. Richards y Ford lo elevan a primera ley de la arquitectura de *software*: todo es un compromiso (*trade-off*). Su segunda ley dice que el porqué importa más que el cómo [@richards2025fundamentals]: una decisión sin sus razones no se puede revisar cuando cambian las circunstancias.
+
+Por eso las decisiones importantes se escriben. El formato más conocido es el registro de decisión de arquitectura (*architecture decision record*, ADR), propuesto por Michael Nygard: un documento breve con un título, el contexto que obliga a decidir, la decisión, su estado (por ejemplo, propuesta, aceptada o sustituida) y sus consecuencias, no solo las buenas [@nygard2011documenting]. Al final del capítulo aparece uno para la plataforma.
+
+## Medir: latencia, rendimiento y percentiles
+
+Antes de mejorar algo hay que poder medirlo. Las dos medidas básicas de la velocidad de un sistema son distintas y conviene no confundirlas. La latencia (*latency*) es el tiempo que pasa desde que se envía una petición hasta que llega la respuesta. El rendimiento (*throughput*) es cuántas peticiones se atienden por unidad de tiempo. Un servidor puede responder cada petición en 50 milisegundos y atender 400 por segundo: la primera cifra es su latencia; la segunda, su rendimiento.
+
+La latencia no es un número, sino una distribución: cada petición tarda algo distinto. Supongamos que se miden diez peticiones a la plataforma y tardan, en milisegundos, 40, 42, 45, 45, 48, 50, 52, 55, 60 y 2000. Paso a paso:
+
+1. La media es la suma, 2437 ms, dividida entre diez: unos 244 ms.
+2. La mediana, el valor que deja por debajo la mitad de las medidas, está entre 48 y 50: unos 49 ms.
+3. Nadie ha vivido esos 244 ms: nueve peticiones tardaron 60 ms o menos, y una tardó dos segundos.
+
+La media mezcla las dos experiencias y no describe ninguna. Por eso se usan percentiles (*percentiles*): el percentil 99, o p99, es la latencia por debajo de la cual queda el 99 % de las peticiones, y la mediana es el p50. El libro de Google sobre ingeniería de fiabilidad recomienda los percentiles precisamente porque una media simple puede ocultar las latencias de las peticiones más lentas [@jones2016service], las que forman la cola de la distribución (*tail*).
+
+La cola importa más de lo que parece. Dean y Barroso ponen el ejemplo de un servidor que normalmente responde en 10 ms, pero cuyo p99 es de un segundo. Si una página necesita una respuesta de ese servidor, una de cada cien cargas será lenta. Si necesita respuestas de cien servidores como ese en paralelo, tiene que esperar al más lento, y el 63 % de las cargas tardará más de un segundo [@dean2013tail]. La cuenta es sencilla: la probabilidad de que los cien respondan deprisa es 0,99 elevado a 100, unos 0,37, así que en el 63 % restante al menos uno es lento. Cuantas más piezas participan en una respuesta, más manda la cola.
+
+## Dentro de un servidor: procesos, hilos y colas
+
+Un programa es un archivo con instrucciones; cuando el sistema operativo lo ejecuta, se convierte en un proceso (*process*), que es, informalmente, un programa en ejecución [@arpacidusseau2023operating]. Un ordenador ejecuta muchos procesos a la vez aunque tenga pocos procesadores, porque el sistema operativo reparte por turnos el tiempo de cada procesador entre ellos [@arpacidusseau2023operating].
+
+Dentro de un proceso puede haber varios hilos (*threads*). Cada hilo es como un proceso aparte, con una diferencia: todos los hilos de un proceso comparten la misma memoria y, por tanto, los mismos datos [@arpacidusseau2023operating]. Los servidores usan hilos sobre todo para no quedarse parados esperando a la entrada y salida (*input/output*, E/S), como una lectura del disco o una respuesta por la red. Mientras un hilo espera a la base de datos, el procesador puede atender a otro [@arpacidusseau2023operating].
+
+Compartir datos tiene un precio. Si dos hilos modifican el mismo dato a la vez, el resultado puede depender del orden exacto en que se intercalen sus instrucciones, un fallo que se llama condición de carrera (*race condition*) [@arpacidusseau2023operating]. El asiento vendido dos veces es una condición de carrera, solo que entre dos peticiones y una base de datos; el apartado sobre los datos la resuelve.
+
+Cuando llegan peticiones más deprisa de lo que el servidor las atiende, esperan en una cola (*queue*). Las colas obedecen una relación sencilla, la ley de Little: el número medio de peticiones dentro del sistema es igual a la tasa de llegada multiplicada por el tiempo medio que pasa cada una dentro, L = λW [@little1961proof]. Si llegan 500 peticiones por segundo y cada una tarda 0,2 segundos, hay de media 100 peticiones en curso a la vez. Ese 100 indica cuántos hilos o conexiones hacen falta para atenderlas sin que esperen.
+
+La otra lección de las colas es menos intuitiva. La utilización (*utilization*) es la fracción del tiempo en que el servidor está ocupado. En el modelo de cola más sencillo, con llegadas y tiempos de servicio aleatorios y un solo servidor, el tiempo medio que pasa una petición en el sistema es su tiempo de servicio dividido entre uno menos la utilización, y crece sin límite cuando la utilización se acerca al 100 % [@adan2015queueing]. Con un tiempo de servicio de 10 ms:
+
+| Utilización | Tiempo medio en el sistema |
+|------------:|---------------------------:|
+| 50 % | 20 ms |
+| 80 % | 50 ms |
+| 90 % | 100 ms |
+| 99 % | 1000 ms |
+
+Un servidor al 99 % no está «casi lleno, pero bien»: cada petición tarda de media cien veces su tiempo de servicio. Por eso los sistemas se dimensionan con margen, por debajo de su capacidad máxima.
+
+## El viaje de una petición
+
+Cuando alguien escribe la dirección de la plataforma en el navegador, la petición atraviesa varias piezas antes de llegar al programa (@fig-viaje-peticion). Conocerlas explica de dónde sale la latencia y dónde puede fallar algo.
+
+Primero, el navegador necesita la dirección IP del servidor, el número que identifica a una máquina en internet. La obtiene del sistema de nombres de dominio (*Domain Name System*, DNS), una red de servidores de nombres que traduce nombres como `entradas.example` en direcciones. Las respuestas se guardan durante un tiempo, marcado por su TTL (*time to live*), en una caché (*cache*): una copia a mano que evita repetir la consulta [@rfc1034].
+
+Después abre una conexión TCP, el protocolo que entrega los datos completos y en orden. Para abrirla, cliente y servidor intercambian tres mensajes, SYN, SYN-ACK y ACK [@rfc9293], así que hace falta una ida y vuelta (*round trip*) por la red antes de enviar nada. Sobre esa conexión se negocia TLS, que cifra la comunicación y comprueba que el servidor es quien dice ser. Su versión actual es TLS 1.3, cuya especificación vigente es el RFC 9846 (los RFC son los documentos en que el IETF, el organismo de estándares de internet, publica sus protocolos). TLS 1.3 completa ese saludo en una ida y vuelta; también permite enviar datos desde el primer mensaje, pero con garantías más débiles, porque esos datos se pueden reproducir en otra conexión [@rfc9846].
+
+Ya cifrada, la conexión transporta HTTP. Una petición HTTP lleva un método, que dice qué se quiere hacer, una ruta, que dice sobre qué, y unas cabeceras; la respuesta lleva un código de estado, sus cabeceras y un cuerpo [@rfc9110]:
+
+```http
+GET /eventos/gira-2027 HTTP/1.1
+Host: entradas.example
+
+HTTP/1.1 200 OK
+Content-Type: text/html
+```
+
+Los códigos de estado se agrupan por su primera cifra: los 2xx indican éxito; los 4xx, un error del cliente, y los 5xx, un error del servidor [@rfc9110, sec. 15]. Los métodos tienen propiedades que importarán más adelante. GET pide datos y es seguro (*safe*): no debe cambiar nada en el servidor. PUT y DELETE no son seguros, pero sí idempotentes (*idempotent*): repetir la misma petición varias veces tiene el mismo efecto que hacerla una vez. POST, el método habitual para crear algo, como una compra, no es idempotente, y el estándar indica que un cliente no debe repetir automáticamente una petición no idempotente [@rfc9110, sec. 9.2].
+
+HTTP ha cambiado de transporte sin cambiar de significado. HTTP/2 permite varios intercambios a la vez sobre la misma conexión y comprime las cabeceras [@rfc9113]. HTTP/3 lleva la misma semántica sobre QUIC [@rfc9114], un protocolo que viaja sobre UDP, un transporte más simple que TCP y sin garantía de entrega, integra TLS y establece las conexiones con menos latencia [@rfc9000].
+
+Antes de llegar al programa, la petición suele pasar por dos piezas más. Una red de distribución de contenidos (*content delivery network*, CDN) es una red de servidores repartidos por el mundo que guardan copias del contenido cerca de los usuarios: si tienen una copia, responden al momento; si no, la piden al servidor de origen y la guardan [@aws2026cloudfront]. Las imágenes, los *scripts* y la página de cada concierto son iguales para todos los compradores, así que la CDN puede responder a esas peticiones sin que lleguen a la plataforma.
+
+Lo que sí llega lo recibe un balanceador de carga (*load balancer*), que reparte las peticiones entre varias copias del programa, llamadas instancias (*instances*), vigila su salud y solo envía tráfico a las que responden bien [@aws2026elb]. Con varias instancias, la caída de una no tumba el servicio.
+
+```{mermaid}
+%%| label: fig-viaje-peticion
+%%| fig-cap: "El viaje de una petición a la plataforma de entradas. Cuando la CDN tiene una copia de la página, la petición no llega a la aplicación."
+---
+config:
+  sequence:
+    width: 100
+    actorMargin: 20
+---
+sequenceDiagram
+    participant N as Navegador
+    participant D as DNS
+    participant C as CDN
+    participant B as Balanceador
+    participant A as Aplicación
+    participant BD as Base de datos
+    N->>D: ¿IP de entradas.example?
+    D-->>N: Dirección IP
+    N->>C: TCP y TLS
+    N->>C: GET /eventos/gira-2027
+    opt La CDN no tiene una copia
+        C->>B: GET /eventos/gira-2027
+        B->>A: A una instancia sana
+        A->>BD: Consulta
+        BD-->>A: Resultado
+        A-->>B: 200 OK
+        B-->>C: 200 OK, y la CDN guarda una copia
+    end
+    C-->>N: 200 OK
+```
+
+## La estructura de la aplicación
+
+Por dentro, el programa también necesita una estructura. Un módulo (*module*) es una parte del programa con una interfaz clara, que oculta cómo está hecha por dentro. En 1972, David Parnas propuso el criterio que sigue vigente para trazar los límites: hacer una lista de las decisiones de diseño difíciles o que probablemente cambiarán, y diseñar cada módulo para ocultar una de ellas a los demás [@parnas1972criteria]. En la plataforma, el módulo de pagos oculta qué pasarela se usa: si mañana cambia, solo cambia ese módulo. El acoplamiento (*coupling*) expresa cuánto depende una parte de los detalles internos de otra; unos buenos límites lo mantienen bajo.
+
+Desplegar (*deploy*) es instalar una versión nueva del programa en las máquinas donde se ejecuta. Una aplicación que se despliega como una sola unidad es un monolito (*monolith*). Si por dentro está dividida en módulos con límites estrictos, es un monolito modular. En el otro extremo están los microservicios (*microservices*): cada módulo es un servicio que se despliega por separado y se comunica con los demás por la red [@newman2021building]. Los microservicios permiten que cada equipo despliegue a su ritmo y que cada parte crezca por separado, pero convierten cada llamada entre módulos en una llamada por la red, con todo lo que eso implica, como se verá más adelante. Fowler observa que casi todas las historias de éxito con microservicios empezaron con un monolito que creció demasiado y se dividió después, y desaconseja empezar un proyecto nuevo con microservicios [@fowler2015monolith].
+
+Dentro de cada módulo conviene separar la lógica del negocio de la tecnología. La arquitectura hexagonal (*hexagonal architecture*), también llamada de puertos y adaptadores (*ports and adapters*), propuesta por Alistair Cockburn, pone la lógica en el centro y la rodea de puertos, que son interfaces definidas por la propia aplicación, y de adaptadores, que conectan cada puerto con una tecnología concreta: la web, la base de datos o la pasarela de pago (@fig-hexagonal). Su objetivo es que la aplicación pueda usarse igual desde una persona, otro programa, una prueba automática o un proceso por lotes, y que pueda desarrollarse y probarse aislada de sus bases de datos y dispositivos [@cockburn2005hexagonal]. Las pruebas de la lógica de reservas, por ejemplo, usan un adaptador que guarda los datos en memoria y tardan milisegundos.
+
+```{mermaid}
+%%| label: fig-hexagonal
+%%| fig-cap: "La aplicación con arquitectura hexagonal. La lógica solo conoce los puertos, y cada adaptador conecta un puerto con una tecnología."
+flowchart TB
+    Web["Adaptador web"] --> PR
+    Pruebas["Pruebas automáticas"] --> PR
+    subgraph Nucleo["Núcleo de la aplicación"]
+        PR(["Puerto: reservar entradas"])
+        L["Lógica de reservas y pagos"]
+        PG(["Puerto: guardar reservas"])
+        PC(["Puerto: cobrar"])
+        PR --> L
+        L --> PG
+        L --> PC
+    end
+    PG --> SQL["Adaptador de PostgreSQL"]
+    PG -.-> Mem["Adaptador en memoria, para pruebas"]
+    PC --> Pasarela["Adaptador de la pasarela de pago"]
+```
+
+La estructura del código tiende a copiar la de las personas. Melvin Conway lo observó en 1968: las organizaciones que diseñan sistemas acaban produciendo diseños que copian sus estructuras de comunicación [@conway1968how]. Si dos equipos apenas hablan, la frontera entre sus partes será rígida; si tres equipos tocan el mismo módulo, será difícil de cambiar. Los límites de los módulos y los de los equipos se deciden juntos.
+
+## Cómo hablan los componentes
+
+Las piezas de un sistema se comunican a través de interfaces de programación (*application programming interfaces*, API): contratos que dicen qué operaciones ofrece una pieza, qué recibe y qué devuelve.
+
+Un estilo muy usado en la web es REST, definido por Roy Fielding en su tesis doctoral. Sus restricciones incluyen una interfaz uniforme, igual para todos los recursos, que se identifican por su dirección, y la ausencia de estado: cada petición contiene toda la información necesaria para entenderla, sin depender de lo que el servidor recuerde de peticiones anteriores [@fielding2000architectural]. Esa ausencia de estado es la que permite que el balanceador envíe cada petición a cualquier instancia. Para describir una API HTTP de forma estándar e independiente del lenguaje de programación existe la especificación OpenAPI [@openapi2026openapi]: un archivo que documenta el contrato y del que se pueden generar documentación, clientes y pruebas.
+
+Hay alternativas para necesidades concretas. gRPC permite que un programa llame a un método de otro programa, en otra máquina, como si fuera un objeto local; codifica los mensajes con Protocol Buffers por defecto y funciona sobre HTTP/2, con flujos de mensajes en ambos sentidos [@grpc2026introduction; @grpc2026faq]. GraphQL es un lenguaje de consulta con el que el cliente describe exactamente qué datos necesita [@graphql2026graphql], útil cuando hay clientes muy distintos, como una web y una aplicación móvil.
+
+Más importante que el formato es si la comunicación es síncrona o asíncrona. En una llamada síncrona, quien llama espera la respuesta. En la comunicación asíncrona, el emisor deja un mensaje en un intermediario y sigue con lo suyo; el receptor lo procesa cuando puede. Tras una compra, el comprador necesita saber al momento si se ha cobrado, pero el correo de confirmación puede enviarse unos segundos después: no tiene sentido que la compra espere a que el servidor de correo responda.
+
+Un intermediario muy usado es el *log* de eventos, como Apache Kafka. Un evento es el registro de algo que ha pasado, como «compra 981 confirmada», y puede llevar una clave, como el número del pedido. Kafka organiza los eventos en temas (*topics*) y divide cada tema en particiones; los eventos con la misma clave van a la misma partición, y el orden solo se garantiza dentro de cada partición [@apache2026introduction]. Por defecto entrega cada mensaje al menos una vez (*at least once*) [@apache2026design], lo que significa que un consumidor puede recibir el mismo mensaje dos veces. El servicio de correo, por tanto, tiene que comprobar si ya envió la confirmación de la compra 981 antes de enviarla.
+
+La comunicación asíncrona separa a las piezas en el tiempo: si el servicio de correo cae, los mensajes esperan y nadie más lo nota, y los picos se reparten. A cambio, el resultado no es inmediato, aparecen duplicados y seguir lo que le pasó a una operación concreta cuesta más.
+
+## Los datos
+
+Casi todo sistema gira alrededor de sus datos, y la mayoría empieza con una base de datos relacional, como PostgreSQL, que guarda los datos en tablas y los consulta con el lenguaje SQL.
+
+La herramienta central de una base de datos relacional es la transacción (*transaction*): un grupo de operaciones que se ejecuta como una unidad. Las transacciones cumplen las propiedades ACID: atomicidad (o se aplican todas las operaciones o ninguna), consistencia, aislamiento entre transacciones simultáneas y durabilidad (lo confirmado no se pierde) [@postgresql2026glossary].
+
+El aislamiento es justo lo que falló el martes. Así se vendió dos veces el asiento F12-7, el último libre de su fila:
+
+1. La compradora A consulta el asiento: libre.
+2. El comprador B consulta el mismo asiento: libre.
+3. A lo marca como vendido a su nombre.
+4. B lo marca como vendido a su nombre, encima de lo que escribió A.
+
+Los dos reciben su confirmación. El estándar SQL define cuatro niveles de aislamiento, y PostgreSQL usa por defecto Read Committed, en el que cada consulta ve los datos confirmados antes de que empiece [@postgresql2026transaction]; nada impide que las dos lean «libre» antes de que ninguna escriba. Una solución es bloquear la fila al leerla, con `SELECT … FOR UPDATE`: las demás transacciones que intenten bloquearla esperan hasta que la primera termine [@postgresql2026locking].
+
+```sql
+BEGIN;
+SELECT estado FROM asientos WHERE id = 'F12-7' FOR UPDATE;
+-- Si el asiento está libre:
+UPDATE asientos SET estado = 'vendido', pedido = 981 WHERE id = 'F12-7';
+COMMIT;
+```
+
+Ahora B espera en su `SELECT` hasta que A confirma, lee «vendido» y recibe un aviso de que el asiento ya no está disponible. Otra opción es el nivel Serializable, en el que la base de datos detecta el conflicto y anula una de las dos transacciones, que la aplicación tiene que reintentar [@postgresql2026transaction].
+
+Para encontrar datos deprisa, las bases de datos usan índices (*indexes*): estructuras auxiliares que, como el índice de un libro, permiten ir directamente a las filas buscadas sin leer la tabla entera. En PostgreSQL, el tipo de índice por defecto es el árbol B (*B-tree*) [@postgresql2026createindex]. Cada índice acelera las lecturas que lo usan, pero cada escritura tiene que actualizarlo también.
+
+Cuando la base de datos no basta, se añaden copias. Una caché guarda en memoria el resultado de consultas costosas. El patrón más común, la caché al lado (*cache-aside*), funciona así: la aplicación busca primero en la caché; si el dato no está, lo lee de la base de datos y lo guarda en la caché; cuando el dato cambia, lo escribe en la base de datos e invalida la entrada de la caché. Este patrón no garantiza que caché y base de datos coincidan siempre, y el tiempo de caducidad de cada entrada hay que elegirlo con cuidado [@microsoft2025cacheaside]. La descripción de un concierto puede guardarse en caché un minuto; si un asiento está libre no se decide nunca con la caché.
+
+Otra copia habitual es la réplica de lectura (*read replica*): una segunda base de datos que recibe los cambios de la principal de forma asíncrona y atiende consultas [@aws2026readreplicas]. Al ser asíncrona, puede devolver datos ligeramente atrasados [@postgresql2026replication]: si un comprador abre «Mis entradas» justo después de pagar y la consulta va a una réplica, puede no ver su compra. Las lecturas que tienen que reflejar lo que el propio usuario acaba de escribir van a la principal.
+
+No todos los datos son filas. Los archivos, como las entradas en PDF o las imágenes, van a un almacenamiento de objetos (*object storage*) como Amazon S3, que hoy ofrece consistencia fuerte: tras escribir un objeto, cualquier lectura posterior lo ve [@aws2026s3consistency]. Y para buscar se usan motores especializados. La búsqueda de texto ordena los resultados por relevancia con fórmulas como BM25, la que usa por defecto Elasticsearch [@elastic2026similarity; @robertson2009probabilistic]. La búsqueda vectorial representa cada texto como un *embedding*, un vector de números en el que la distancia entre dos vectores mide cuánto se relacionan sus textos [@openai2026embeddings], y usa índices como HNSW para encontrar deprisa los vectores más cercanos [@malkov2020efficient]. La primera encuentra «concierto de rock en Valencia» por sus palabras; la segunda, «música en directo para ir con niños» por su sentido.
+
+## Cuando el sistema se reparte
+
+Un sistema distribuido es un conjunto de programas en varias máquinas que cooperan a través de la red. La plataforma se convierte en uno en cuanto tiene varias instancias, una base de datos aparte y una pasarela de pago externa. Peter Deutsch reunió las suposiciones falsas que se cuelan al diseñarlos, conocidas como las falacias de la computación distribuida: que la red es fiable, que la latencia es cero, que el ancho de banda es infinito, que la red es segura, que la topología no cambia, que hay un solo administrador, que el transporte no cuesta nada y que la red es homogénea [@deutsch2026eight].
+
+Repartir trae una ventaja: escalar. Escalar en vertical es dar más recursos, como memoria o procesador, a lo que ya funciona; escalar en horizontal es añadir más instancias [@kubernetes2026hpa]. La escala horizontal permite crecer más allá de lo que da una sola máquina y tolera la caída de una de ellas, pero exige que las instancias no guarden estado propio, como ya pedía REST: el estado vive en la base de datos o en la caché.
+
+El precio de repartir es el fallo parcial. Una llamada por la red puede salir bien, fallar o no responder, y en el último caso quien llama no sabe si la operación se hizo. Las defensas básicas son tres.
+
+La primera es el tiempo de espera (*timeout*): no esperar nunca indefinidamente. Marc Brooker, en la Amazon Builders' Library, propone elegirlo a partir de los percentiles de latencia del servicio llamado: por ejemplo, su p99,9, si se acepta que el 0,1 % de las llamadas se corte sin necesidad [@brooker2019timeouts].
+
+La segunda son los reintentos (*retries*), que salvan los fallos pasajeros. Pero los reintentos son egoístas: piden más trabajo a un sistema que quizá falla precisamente por exceso de trabajo. Por eso se espacian con una espera exponencial (*exponential backoff*), que duplica la espera tras cada fallo hasta un máximo, y se les añade una fluctuación aleatoria (*jitter*) para que miles de clientes no reintenten a la vez. Además, conviene reintentar en un solo punto de la cadena de llamadas y limitar el total de reintentos [@brooker2019timeouts]. Si tres capas hacen cada una hasta tres intentos, la última recibe hasta 27 por cada petición original.
+
+La tercera es la idempotencia, y sin ella las otras dos son peligrosas: una operación con efectos no es segura de reintentar salvo que sea idempotente [@brooker2019timeouts]. Es lo que faltó en el pago doble. La solución es una clave de idempotencia (*idempotency key*), un identificador único que el cliente genera para cada intención de pago y envía con cada intento (@fig-pago-idempotente):
+
+1. Al confirmar el pedido, el navegador genera la clave `7c9e…` y envía el pago con ella.
+2. El servicio de pagos anota la clave como «en curso» y llama a la pasarela.
+3. La pasarela cobra, pero la respuesta llega cuando el navegador ya ha dado la petición por perdida y muestra un error.
+4. El comprador pulsa «Pagar» otra vez. El navegador envía la misma clave, porque pertenece al pedido y no al clic.
+5. El servicio encuentra la clave y devuelve el resultado que guardó, sin volver a cobrar.
+
+Un borrador del IETF, todavía en elaboración, estandariza una cabecera HTTP para esto, Idempotency-Key [@jena2026idempotency]. Si la pasarela admite claves de idempotencia, el servicio de pagos debe usarlas también en sus llamadas, por el mismo motivo.
+
+```{mermaid}
+%%| label: fig-pago-idempotente
+%%| fig-cap: "Un pago reintentado con clave de idempotencia. El segundo intento devuelve el resultado guardado y no vuelve a cobrar."
+sequenceDiagram
+    participant N as Navegador
+    participant P as Servicio de pagos
+    participant G as Pasarela de pago
+    N->>P: POST /pagos, clave 7c9e
+    P->>P: Anota 7c9e en curso
+    P->>G: Cobrar 90 €
+    G-->>P: Cobrado
+    P->>P: Guarda el resultado de 7c9e
+    P--xN: 201 Created, llega tarde y se pierde
+    N->>P: POST /pagos, clave 7c9e, segundo intento
+    P->>P: 7c9e ya existe
+    P-->>N: 201 Created con el resultado guardado
+```
+
+Cuando un servicio del que se depende está caído, insistir solo empeora las cosas. Un cortacircuitos (*circuit breaker*) cuenta los fallos de las llamadas a ese servicio; al pasar de un umbral, deja de llamarlo y falla al momento durante un tiempo, y después deja pasar alguna llamada de prueba para ver si se ha recuperado [@fowler2014circuitbreaker]. El patrón lo popularizó Michael Nygard en *Release It!* [@nygard2018release].
+
+La sobrecarga se contagia: cuando una pieza se satura y responde despacio, quienes la llaman acumulan peticiones y se saturan también, en un fallo en cascada (*cascading failure*). Para evitarlo, un servicio debe rechazar pronto el trabajo que no puede hacer, lo que se llama descarte de carga (*load shedding*), y los reintentos deben estar limitados, porque multiplican la sobrecarga [@ulrich2016addressing]. Una forma común de limitar la tasa de peticiones (*rate limiting*) es el cubo de fichas (*token bucket*): el cubo se rellena a ritmo constante, cada petición gasta una ficha y el tamaño del cubo fija la ráfaga máxima [@amazon2026throttle]. Lo que no cabe se rechaza con el código 429 Too Many Requests, que puede indicar en la cabecera Retry-After cuándo volver a intentarlo [@rfc6585].
+
+Cuando los datos se replican en varias máquinas aparece un compromiso de fondo. Gilbert y Lynch demostraron que un sistema no puede ser a la vez consistente, en el sentido de que toda lectura ve la última escritura, disponible y tolerante a las particiones de la red, los cortes que dejan a unas máquinas sin poder comunicarse con otras [@gilbert2002brewer]: es el teorema CAP. Brewer aclaró después que su lectura habitual, «elige dos de tres», engaña: las particiones son raras, y la elección solo se plantea mientras dura una [@brewer2012cap]. Abadi completó la idea con PACELC: si hay partición, se elige entre disponibilidad y consistencia; si no, entre latencia y consistencia [@abadi2012consistency]. En la plataforma, el inventario de asientos elige consistencia: mejor rechazar una venta que vender un asiento dos veces. El contador de visitas de un concierto elige disponibilidad.
+
+Para que varias máquinas se pongan de acuerdo, por ejemplo sobre cuál es la principal, se usan algoritmos de consenso como Raft, que funcionan mientras una mayoría de las máquinas siga en pie: un grupo de cinco tolera dos caídas [@ongaro2014search]. Casi nunca se implementan a mano; vienen dentro de las bases de datos y los coordinadores que se usan.
+
+Por último, una transacción de base de datos no puede abarcar varios servicios. Una saga es una secuencia de transacciones locales en la que, si un paso falla, se ejecutan transacciones de compensación que deshacen los anteriores [@garciamolina1987sagas]: si el cobro falla después de reservar el asiento, la compensación libera el asiento. Y un servicio que guarda un cambio y además publica un evento puede fallar entre las dos cosas. El patrón de la bandeja de salida (*transactional outbox*) lo evita guardando el evento en la misma base de datos, dentro de la misma transacción, para que un proceso aparte lo publique después [@richardson2026transactional].
+
+## Dónde se ejecuta
+
+El programa necesita una máquina, y hay varias formas de dársela. Una máquina virtual (*virtual machine*) simula un ordenador completo, con su propio sistema operativo, sobre un ordenador físico. Un contenedor (*container*) es más ligero: un grupo de procesos del sistema operativo anfitrión al que el núcleo de Linux da una vista aislada de los recursos, con los espacios de nombres (*namespaces*), y cuyo consumo limita y mide, con los grupos de control (*cgroups*) [@manpages2026namespaces; @manpages2026cgroups]. El contenedor se crea a partir de una imagen que empaqueta el programa con todo lo que necesita, en un formato estandarizado por la Open Container Initiative [@oci2025image]. Como los contenedores comparten el sistema operativo, aíslan menos que las máquinas virtuales y, a cambio, son más ligeros [@kubernetes2026overview].
+
+Con decenas de contenedores en varias máquinas hace falta un orquestador, como Kubernetes, que gestiona un clúster, un conjunto de máquinas, como si fuera una sola. En Kubernetes se declara el estado deseado, por ejemplo «seis copias de la aplicación», y unos controladores comparan en bucle ese estado con el real y actúan para acercarlos [@kubernetes2026overview]. La unidad mínima que despliega es el Pod, un grupo de uno o más contenedores que comparten red y almacenamiento [@kubernetes2026pods]; un Service da a un conjunto de Pods un punto de acceso estable [@kubernetes2026service], y el escalado horizontal automático añade o quita Pods según la carga [@kubernetes2026hpa].
+
+En el otro extremo están las funciones sin servidor (*serverless*): se sube el código, el proveedor lo ejecuta cuando llega una petición o un evento y cobra por número de peticiones y por duración [@aws2026lambdapricing]. Si no hay un entorno preparado, el proveedor tiene que crear uno antes de ejecutar, lo que se llama un arranque en frío (*cold start*); en AWS Lambda, el servicio de funciones de Amazon Web Services, ocurre en menos del 1 % de las invocaciones [@aws2026lambdalifecycle]. Encajan con tareas cortas e irregulares, como generar el PDF de una entrada cuando se confirma la compra.
+
+Todo esto suele ejecutarse en la nube. El NIST, el instituto de normalización de Estados Unidos, define la computación en la nube como un modelo que permite acceder por la red, bajo demanda, a un conjunto compartido de recursos configurables que se obtienen y se liberan deprisa y con un esfuerzo mínimo de gestión. Distingue tres modelos de servicio: infraestructura (IaaS), en el que el cliente recibe máquinas, red y almacenamiento y gestiona el sistema operativo; plataforma (PaaS), en el que despliega sus aplicaciones sobre la plataforma del proveedor, y *software* (SaaS), en el que usa las aplicaciones del proveedor [@mell2011nist].
+
+Los proveedores organizan su infraestructura en regiones, que son áreas geográficas separadas, y cada región en varias zonas de disponibilidad (*availability zones*) aisladas entre sí, cada una con uno o más centros de datos con alimentación y red redundantes [@aws2026regions]. Repartir las instancias entre varias zonas permite sobrevivir a la caída de un centro de datos. La seguridad también se reparte: el proveedor responde de la seguridad *de* la nube, y el cliente, de la seguridad *en* la nube, como la configuración y los datos [@aws2026shared]. Los tres grandes proveedores ofrecen servicios equivalentes con nombres distintos [@google2026compare; @microsoft2026awsprofessionals]:
+
+| Servicio | AWS | Azure | Google Cloud |
+|----------|-----|-------|--------------|
+| Máquinas virtuales | EC2 | Virtual Machines | Compute Engine |
+| Kubernetes gestionado | EKS | AKS | GKE |
+| Funciones sin servidor | Lambda | Azure Functions | Cloud Run functions |
+| Almacenamiento de objetos | S3 | Blob Storage | Cloud Storage |
+| PostgreSQL gestionado | RDS | Azure Database for PostgreSQL | Cloud SQL |
+| CDN | CloudFront | Front Door | Cloud CDN |
+| Gestión de claves | KMS | Key Vault | Cloud KMS |
+
+La infraestructura también se escribe como código. Con la infraestructura como código (*infrastructure as code*), las máquinas, las redes y las bases de datos se describen en archivos versionados. Terraform es declarativo: compara la descripción con lo que existe, muestra en un plan qué va a crear, modificar o destruir y lo aplica; para saber qué recurso real corresponde a cada parte de la descripción guarda un estado [@hashicorp2026terraform; @hashicorp2026state]. OpenTofu es una bifurcación abierta de Terraform, creada en 2023 cuando HashiCorp cambió la licencia de Terraform a la BUSL [@opentofu2026faq].
+
+En la nube, la arquitectura decide la factura. Cada instancia, cada gigabyte guardado y cada gigabyte que sale cuestan dinero, y no todo cuesta lo mismo: en Azure, por ejemplo, los datos que entran son gratis y los que salen se cobran [@microsoft2026bandwidth]. La práctica de gestionar ese gasto entre ingeniería, finanzas y negocio se llama FinOps [@finops2026finops].
+
+## Seguridad
+
+La seguridad empieza por dos preguntas distintas. La autenticación (*authentication*) responde a quién hace la petición; la autorización (*authorization*), a qué puede hacer. Dos principios guían las respuestas. El de mínimo privilegio (*least privilege*) dice que cada usuario o programa debe tener solo los permisos necesarios para su función [@nist2026least]. El de confianza cero (*zero trust*) dice que no se concede confianza implícita a nada por estar en una red determinada o pertenecer a la organización [@rose2020zero]: los servicios internos también se autentican entre sí.
+
+Las contraseñas nunca se guardan tal cual, sino transformadas por una función resumen (*hash*) lenta, de la que no se puede recuperar la original. La fundación OWASP, dedicada a la seguridad de las aplicaciones, recomienda hoy Argon2id con al menos 19 MiB de memoria, dos iteraciones y un grado de paralelismo [@owasp2026password]. Mejor aún es prescindir de ellas: las llaves de acceso (*passkeys*) sustituyen la contraseña por criptografía de clave pública y resisten la suplantación de webs para robar credenciales, el *phishing* [@fido2026passkeys].
+
+Una vez autenticado, el usuario recibe una credencial que presenta en cada petición, a menudo un JWT (*JSON Web Token*): un formato compacto, normalmente firmado, que transporta afirmaciones sobre quien lo porta, escritas en JSON, un formato de texto para datos estructurados [@rfc7519]. Para delegar acceso se usa OAuth 2.0, que permite a una aplicación obtener un acceso limitado a un servicio en nombre de un usuario, sin conocer su contraseña [@rfc6749]. Las buenas prácticas actuales, recogidas en el RFC 9700, exigen a las aplicaciones que no pueden guardar un secreto, como las que se ejecutan en el navegador, el mecanismo PKCE, que impide aprovechar un código de autorización interceptado; desaconsejan el flujo implícito, que entregaba el acceso directamente en la dirección del navegador, y prohíben el flujo de contraseña, en el que la aplicación pedía al usuario su contraseña [@rfc9700]. OpenID Connect añade sobre OAuth 2.0 una capa de identidad, para saber quién es el usuario [@sakimura2023openid].
+
+El control de acceso roto encabeza el OWASP Top 10:2025, la lista de los riesgos más críticos de las aplicaciones web [@owasp2025top]. En la plataforma tendría esta forma: «Mis entradas» pide `GET /pedidos/981`, y el servidor comprueba que hay una sesión iniciada, pero no que el pedido 981 sea de ese usuario. Cualquiera que cambie el número por 982 ve el pedido de otra persona. La corrección es comprobar en el servidor, en cada acceso, que el recurso pertenece a quien lo pide, y denegar por defecto.
+
+Para encontrar estos fallos antes que un atacante se hace un modelo de amenazas (*threat modeling*), que se organiza en cuatro preguntas: en qué estamos trabajando, qué puede salir mal, qué vamos a hacer al respecto y si lo hemos hecho bastante bien. Para la segunda ayuda la lista STRIDE: suplantación, manipulación, repudio, revelación de información, denegación de servicio y elevación de privilegios [@owasp2026threat].
+
+## Saber qué pasa
+
+El martes del estreno, el cuarto problema era no saber qué fallaba. La observabilidad (*observability*) es la capacidad de entender un sistema desde fuera, haciéndole preguntas sin conocer su funcionamiento interno [@opentelemetry2026observability]. Se apoya en tres tipos de señales. Las métricas (*metrics*) son medidas numéricas agregadas en el tiempo, como las peticiones por segundo o el p99 de la latencia. Los registros (*logs*) son anotaciones de sucesos concretos, con su hora. Las trazas (*traces*) siguen el recorrido de una petición a través de los servicios y muestran cuánto tardó en cada paso [@opentelemetry2026observability]. OpenTelemetry es el estándar abierto para generar y exportar las tres; no las almacena ni las muestra, eso lo hace otra herramienta [@opentelemetry2026what]. Para que una traza siga a la petición de un servicio a otro, su identificador viaja en unas cabeceras HTTP estandarizadas por el W3C, el consorcio que define los estándares de la web: las de Trace Context [@kanzhelev2021trace].
+
+Con las señales se define qué significa funcionar bien. Un indicador de nivel de servicio (*service level indicator*, SLI) es una medida cuantitativa de algún aspecto del servicio; un objetivo de nivel de servicio (*service level objective*, SLO) es el valor que se quiere alcanzar en ese indicador, y un acuerdo de nivel de servicio (*service level agreement*, SLA) es un contrato con los usuarios que incluye consecuencias si no se cumplen los objetivos [@jones2016service]. Para la plataforma, el SLI puede ser la fracción de compras que terminan bien en menos de un segundo, y el SLO, que sea al menos el 99,9 % cada 30 días.
+
+Un SLO del 99,9 % admite un 0,1 % de fallos: es el presupuesto de errores (*error budget*). Mientras quede presupuesto, el equipo puede arriesgar con cambios; cuando se agota, la prioridad pasa a ser la fiabilidad [@alvidrez2016embracing]. Si todo el presupuesto se gastara en una caída completa, serían 43,2 minutos en 30 días: 30 días × 24 horas × 60 minutos × 0,001. Las alertas, en vez de saltar por cada métrica fuera de lo normal, pueden vigilar la tasa de consumo (*burn rate*) del presupuesto: lo deprisa que se gasta en relación con el SLO [@thurgood2018alerting].
+
+Cuando algo falla de verdad, se gestiona como un incidente: una persona, quien coordina el incidente (*incident commander*), reparte las tareas y mantiene la visión de conjunto mientras otras arreglan [@stribblehill2016managing]. Después se escribe un análisis posterior (*postmortem*) sin culpables, centrado en las causas y en cómo evitar que se repita, no en quién se equivocó [@lunney2016postmortem]. Para los desastres mayores se fijan dos objetivos: el tiempo de recuperación (*recovery time objective*, RTO), el retraso máximo aceptable hasta restablecer el servicio, y el punto de recuperación (*recovery point objective*, RPO), el tiempo máximo aceptable desde el último punto de recuperación, es decir, cuántos datos se pueden perder [@aws2021disaster].
+
+## Cambiar sin romper
+
+Un sistema que no se puede cambiar con confianza acaba sin cambiarse. La primera red de seguridad son las pruebas automáticas, organizadas según la pirámide de pruebas: muchas pruebas pequeñas y rápidas en la base, menos pruebas que integran varias piezas y muy pocas que recorren el sistema entero de principio a fin [@vocke2018practical]. La arquitectura hexagonal ayuda: la lógica se prueba sin base de datos.
+
+La integración continua (*continuous integration*) consiste en que cada persona del equipo integre sus cambios con los de los demás al menos una vez al día, y en que cada integración se verifique con una construcción automática que incluya las pruebas [@fowler2024continuous]. La entrega continua (*continuous delivery*) va un paso más allá: el *software* se construye de forma que pueda pasar a producción, el entorno que usan los clientes, en cualquier momento. Si además cada cambio pasa a producción automáticamente, se habla de despliegue continuo (*continuous deployment*) [@fowler2013continuous].
+
+El programa de investigación DORA mide la entrega con cinco métricas. Tres miden el ritmo con que avanzan los cambios: el tiempo desde que se confirma un cambio hasta que llega a producción, la frecuencia de despliegue y el tiempo de recuperación tras un despliegue fallido. Dos miden la inestabilidad: la proporción de despliegues que necesitan una intervención inmediata y la proporción de despliegues no planificados que se hacen por un incidente en producción [@harvey2026dora].
+
+Los cambios se exponen poco a poco. Un despliegue canario (*canary*) lleva el cambio solo a una parte del servicio durante un tiempo limitado y lo evalúa antes de seguir [@warner2018canarying]. Un despliegue azul-verde (*blue-green*) mantiene dos entornos de producción idénticos y pasa el tráfico de uno a otro, de modo que volver atrás es devolverlo [@fowler2010blue]. Los interruptores de funcionalidad (*feature flags*) permiten desplegar código desactivado y activarlo después, separando el despliegue del lanzamiento [@hodgson2017feature]. Y los cambios en la estructura de la base de datos se hacen en tres pasos compatibles, expandir, migrar y contraer [@sato2014parallel]: para renombrar una columna, se añade la nueva, se escribe en las dos mientras se copian los datos, se pasan las lecturas a la nueva y solo al final se borra la vieja.
+
+## Cómo se diseña un sistema
+
+Con estas piezas se puede rediseñar la plataforma. Diseñar un sistema sigue casi siempre los mismos pasos: aclarar qué tiene que hacer y con qué atributos de calidad, expresados con cifras; estimar los órdenes de magnitud; dibujar las piezas y por dónde pasan los datos; buscar los cuellos de botella y los puntos de fallo, y escribir las decisiones.
+
+Los requisitos de calidad del ejemplo son tres: no vender nunca un asiento dos veces ni cobrar dos veces, que el 99,9 % de las compras termine bien en menos de un segundo y que nadie pueda ver pedidos ajenos. Para estimar, el ejemplo usa estos supuestos, inventados: en el primer minuto se conectan 200 000 personas y cada una hace de media cinco peticiones por minuto; cuatro de cada cinco peticiones piden contenido igual para todos; cada instancia de la aplicación puede atender 400 peticiones por segundo, y las respuestas tardan 0,2 segundos. La estimación, paso a paso:
+
+1. Carga total: 200 000 × 5 / 60 ≈ 16 700 peticiones por segundo.
+2. La CDN responde las cuatro quintas partes; a la aplicación llegan unas 3300 por segundo.
+3. Para no pasar del 70 % de utilización, cada instancia debe recibir como mucho 280 por segundo: hacen falta 12 instancias.
+4. Para sobrevivir a la caída de una de tres zonas de disponibilidad, las dos restantes deben sumar esas 12: 6 por zona, 18 en total.
+5. Por la ley de Little, en la aplicación hay a la vez unas 3300 × 0,2 = 660 peticiones en curso, que se reparten entre las instancias y sus conexiones a la base de datos.
+
+La estimación descubre algo más importante que el número de instancias: hay 200 000 personas para 50 000 entradas, y todas quieren comprar en el mismo minuto. Ninguna base de datos debería recibir esa avalancha sobre las mismas filas, y no hace falta. La solución es una sala de espera virtual que da turno por orden de llegada y deja pasar compradores al ritmo que el proceso de compra soporta. Es un descarte de carga pensado desde el negocio: quien espera ve su posición en la cola en vez de una página de error.
+
+El diseño resultante (@fig-arquitectura-plataforma) combina las ideas del capítulo. La CDN sirve el contenido igual para todos. Un monolito modular, con módulos de catálogo, reservas, pagos y cuentas, se ejecuta en contenedores sobre Kubernetes en tres zonas. Las reservas bloquean la fila del asiento dentro de una transacción. Los pagos usan claves de idempotencia, tiempos de espera y un cortacircuitos hacia la pasarela. La base de datos principal tiene una réplica síncrona en otra zona, para no perder compras confirmadas si cae la principal [@postgresql2026replication]. Los eventos salen por una bandeja de salida hacia un *log* de eventos, del que leen el envío de correos y una función sin servidor que genera los PDF. Todo emite métricas, registros y trazas con OpenTelemetry, y el SLO de compra tiene su alerta.
+
+```{mermaid}
+%%| label: fig-arquitectura-plataforma
+%%| fig-cap: "El diseño de la plataforma tras el rediseño. Los pagos llevan clave de idempotencia, tiempo de espera y cortacircuitos, y todo emite métricas, registros y trazas."
+flowchart TB
+    U["Compradores"] --> CDN["CDN"]
+    CDN --> LB["Balanceador de carga"]
+    LB --> SE["Sala de espera virtual"]
+    SE --> App["Monolito modular en Kubernetes, en tres zonas"]
+    App --> Cache[("Caché en memoria")]
+    App --> PG["Pasarela de pago externa"]
+    App --> DB[("PostgreSQL principal")]
+    DB -.-> DBS[("Réplica síncrona en otra zona")]
+    DB --> Pub["Publicador de la bandeja de salida"]
+    Pub --> Log[["Log de eventos"]]
+    Log --> Correo["Envío de correos"]
+    Log --> PDF["Función sin servidor que genera los PDF"]
+    PDF --> Obj[("Almacenamiento de objetos")]
+```
+
+Lo que el diseño no incluye también es una decisión. No hay microservicios ni réplicas de lectura: con la CDN, la caché y la sala de espera, la base de datos principal basta, y añadirlos ahora solo traería coste. Esa decisión queda escrita en un ADR. Contexto: un equipo de seis personas y una carga muy concentrada en pocos picos al año. Decisión: un monolito modular, con límites estrictos entre módulos. Estado: aceptada. Consecuencias: un solo despliegue y transacciones locales; si un módulo necesita escalar por separado, sus límites permiten extraerlo como servicio.
+
+Para comunicar el diseño, el modelo C4 propone dibujarlo con distintos niveles de zoom: el contexto del sistema; sus contenedores, que en C4 son las aplicaciones y los almacenes de datos que se ejecutan por separado, no los contenedores de antes; los componentes de cada contenedor y, si hace falta, el código [@brown2026c4]. @fig-arquitectura-plataforma está, aproximadamente, en el nivel de contenedores.
+
+## Sistemas con modelos de lenguaje
+
+La plataforma quiere añadir un asistente que responda a los clientes sobre devoluciones y sobre sus pedidos. Su pieza central es un modelo de lenguaje grande (*large language model*, LLM), que, a partir de un texto, genera una continuación. El modelo procesa el texto en *tokens*, fragmentos que pueden ser palabras o partes de palabras [@anthropic2026glossary], y solo puede considerar a la vez un número máximo de ellos, su ventana de contexto (*context window*), que incluye la propia respuesta. A medida que crece el contexto, la precisión con que el modelo recuerda lo que contiene puede degradarse [@anthropic2026context].
+
+Desde el punto de vista de la arquitectura, un LLM es una dependencia remota con cuatro rasgos propios, y cada uno se trata con herramientas que ya han aparecido en este capítulo.
+
+Es lento. Las respuestas largas tardan segundos, así que se reciben por partes según se generan, en *streaming*, mediante eventos enviados por el servidor [@anthropic2026streaming].
+
+Es limitado y puede fallar. Los proveedores limitan las peticiones y los *tokens* de entrada y de salida por minuto; al superarlos responden con un 429 y una cabecera retry-after que dice cuánto esperar [@anthropic2026rate; @openai2026rate], y cuando están sobrecargados devuelven otros errores, como el 529 de Anthropic [@anthropic2026errors]. Valen, por tanto, los tiempos de espera, los reintentos con espera exponencial y un plan B: la guía de Amazon Bedrock recomienda, para alcanzar un objetivo de disponibilidad, reintentos acotados y recurrir a otra región o a otro modelo [@aws2026route].
+
+Es caro, y se paga por *token*. En los modelos actuales de Anthropic, los *tokens* de salida cuestan cinco veces más que los de entrada [@anthropic2026pricing]. Dos técnicas reducen la factura. Con la caché de instrucciones (*prompt caching*), un prefijo que se repite entre peticiones, como las instrucciones del asistente, se lee de caché a una décima parte del precio de entrada; la entrada de caché dura por defecto cinco minutos y se renueva con cada uso [@anthropic2026prompt]. Y el trabajo que no corre prisa, como clasificar todas las consultas del día, se puede enviar por lotes a mitad de precio; la mayoría de los lotes termina en menos de una hora [@anthropic2026batch; @openai2026batch].
+
+Y no es determinista: puede responder distinto a la misma pregunta y equivocarse con aplomo. Cuando su salida la va a leer un programa, se puede obligar al modelo a seguir un esquema JSON, restringiendo la generación [@anthropic2026structured]. Para saber si el asistente funciona hacen falta evaluaciones (*evals*): pruebas específicas de la tarea, automatizadas siempre que se pueda, en las que importa más el número de casos que su perfección, y calificadas por código, por personas o por otro modelo [@anthropic2026define]. Se ejecutan de forma continua, en cada cambio de instrucciones o de modelo [@openai2026evaluation].
+
+Para responder sobre devoluciones, el modelo necesita la política de la empresa, que no estaba en sus datos de entrenamiento. La generación aumentada por recuperación (*retrieval-augmented generation*, RAG) busca los documentos relevantes y los pone en el contexto antes de generar la respuesta [@lewis2020retrieval]. La calidad depende sobre todo de la búsqueda (@fig-asistente-rag). En sus pruebas, Anthropic redujo un 49 % los fallos de recuperación combinando la búsqueda por *embeddings* con BM25 sobre fragmentos a los que antes se añadía una breve explicación de su contexto, y un 67 % al añadir una reordenación final de los resultados (*reranking*) [@anthropic2024introducing].
+
+```{mermaid}
+%%| label: fig-asistente-rag
+%%| fig-cap: "El asistente de la plataforma. La búsqueda aporta los fragmentos de la política de devoluciones, y una herramienta consulta los pedidos con los permisos del propio cliente."
+flowchart TB
+    P["Pregunta del cliente"] --> B["Búsqueda híbrida: BM25 y embeddings"]
+    Docs[("Artículos de ayuda en fragmentos")] --> B
+    B --> F["Fragmentos más relevantes"]
+    F --> M["Modelo de lenguaje"]
+    P --> M
+    M <--> H["Herramienta consultar_pedido, con los permisos del cliente"]
+    M --> R["Respuesta en streaming"]
+```
+
+Para consultar pedidos, el modelo usa herramientas (*tools*): funciones que define la aplicación y que el modelo puede pedir que se ejecuten [@anthropic2026tool]. Aquí aparece una distinción de diseño. En un flujo de trabajo (*workflow*), el código fija los pasos y el modelo los rellena; en un agente (*agent*), el modelo decide sus propios pasos y qué herramientas usar. La recomendación de Anthropic es buscar la solución más sencilla y añadir complejidad solo cuando haga falta [@schluntz2024building]. El asistente de devoluciones es un flujo, no un agente. Si las herramientas tienen que compartirse entre aplicaciones, el Model Context Protocol (MCP) es un protocolo abierto, basado en JSON-RPC 2.0, para conectar las aplicaciones con LLM a fuentes de datos y herramientas externas [@mcp2026specification].
+
+Un LLM también abre riesgos nuevos. El primero de la lista de OWASP para aplicaciones con LLM es la inyección de instrucciones (*prompt injection*): un texto, quizá escondido en un documento recuperado, que hace que el modelo desobedezca sus instrucciones; otro es la agencia excesiva, darle al modelo más poder del que necesita [@owasp2026top]. La defensa es el mínimo privilegio: la herramienta `consultar_pedido` se ejecuta con los permisos del cliente que pregunta y solo lee; una devolución la confirma una persona o un flujo fijo, no el modelo.
+
+## Compromisos
+
+Las decisiones de este capítulo no son buenas ni malas en abstracto; dependen de los atributos de calidad que más pesen en cada sistema. Estas son las principales:
+
+| Decisión | Qué gana | Qué cuesta | Cuándo conviene |
+|----------|----------|------------|-----------------|
+| Monolito modular frente a microservicios | Simplicidad, transacciones locales, un solo despliegue | No poder escalar ni desplegar las partes por separado | Mientras uno o pocos equipos puedan trabajar sobre un solo despliegue |
+| Comunicación asíncrona frente a síncrona | Desacoplar en el tiempo y absorber picos | Resultados no inmediatos, duplicados, más difícil de seguir | Cuando quien envía no necesita la respuesta para continuar |
+| Caché y réplicas | Menos latencia y menos carga en la base de datos | Datos que pueden estar desfasados | Datos muy leídos que toleran cierto retraso |
+| Consistencia frente a disponibilidad | No dar nunca un dato contradictorio | Rechazar operaciones durante una partición | Inventarios, saldos y todo lo que no admite contradicciones |
+| Reintentos | Superar los fallos pasajeros | Más carga y riesgo de duplicados | Con tiempo de espera, espera exponencial, límite e idempotencia |
+| Kubernetes frente a funciones sin servidor | Control y coste estable con carga continua | Operar el clúster | Servicios con tráfico constante; las funciones, para tareas cortas e irregulares |
+| Margen de capacidad | Latencia estable en los picos | Pagar recursos que a menudo están ociosos | Siempre que la latencia importe más que el coste |
+| Agente frente a flujo fijo | Resolver tareas abiertas | Menos predecible, más caro y más difícil de evaluar | Cuando los pasos no se pueden fijar de antemano |
+
+Todas las filas tienen algo en común: la respuesta correcta sale de los requisitos, no de la tecnología. Primero se decide qué importa y cuánto, con cifras, y después se elige.
+
+## En resumen
+
+1. La arquitectura son las decisiones importantes y difíciles de cambiar sobre la estructura de un sistema, y casi todas son compromisos entre atributos de calidad. Se escriben con sus razones, en ADR.
+2. La latencia se mide con percentiles, no con medias, y la cola de la distribución manda cuando una respuesta depende de muchas piezas.
+3. Las colas explican el rendimiento: la ley de Little relaciona carga, tiempo y concurrencia, y la espera se dispara al acercarse al 100 % de utilización.
+4. Una petición pasa por DNS, TCP, TLS, HTTP, una CDN y un balanceador antes de llegar a la aplicación; cada paso añade latencia y un posible fallo.
+5. Los módulos ocultan las decisiones que pueden cambiar. Lo sensato es empezar por un monolito modular y separar servicios solo cuando haga falta.
+6. Las transacciones y los bloqueos evitan las condiciones de carrera sobre los datos; las cachés y las réplicas aceleran a cambio de datos que pueden estar atrasados.
+7. En un sistema repartido, toda llamada necesita tiempo de espera, reintentos acotados con espera exponencial y operaciones idempotentes; los cortacircuitos y el descarte de carga evitan los fallos en cascada.
+8. Contenedores, Kubernetes, funciones sin servidor y la nube son formas de ejecutar el sistema; la infraestructura se describe como código, y la arquitectura decide la factura.
+9. La seguridad se basa en el mínimo privilegio y en comprobar la autorización en cada acceso; la observabilidad, en métricas, registros y trazas medidos contra un SLO.
+10. Un LLM es una dependencia lenta, limitada, cara y no determinista: se trata con las mismas herramientas, más evaluaciones continuas y herramientas con el mínimo privilegio.
+
+## Para profundizar {.unnumbered}
+
+- *Fundamentals of Software Architecture*, de Mark Richards y Neal Ford, en su segunda edición [@richards2025fundamentals], es la introducción más completa al oficio: estilos de arquitectura, atributos de calidad y cómo razonar sobre los compromisos.
+- *Designing Data-Intensive Applications*, de Martin Kleppmann y Chris Riccomini, en su segunda edición [@kleppmann2026designing], es la referencia sobre datos y sistemas distribuidos: almacenamiento, replicación, particionado, transacciones y consistencia.
+- *Software Architecture in Practice*, de Len Bass, Paul Clements y Rick Kazman, en su cuarta edición [@bass2021software], desarrolla los atributos de calidad y los métodos para diseñar y evaluar arquitecturas.
+- *Release It!*, de Michael T. Nygard, en su segunda edición [@nygard2018release], cuenta cómo fallan los sistemas en producción y los patrones de estabilidad que lo evitan, como el cortacircuitos.
+- *Site Reliability Engineering*, editado por Betsy Beyer y otros, en su segunda edición [@beyer2026site], recoge cómo opera Google sus sistemas: SLO, presupuestos de errores, sobrecarga e incidentes. La primera edición se puede leer gratis en la web.
+
+## Fuentes {.unnumbered}

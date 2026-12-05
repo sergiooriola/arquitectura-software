@@ -8,6 +8,7 @@ Este documento recoge las convenciones del libro y lo que hace falta para dar un
 |------|-----------|
 | `_quarto.yml` | Configuración del libro y orden de los bloques y capítulos. |
 | `index.qmd` | Presentación de la guía. |
+| `capitulos/esencial.qmd` | *Lo esencial*: el libro entero en un capítulo. |
 | `capitulos/<bloque>/<capitulo>.qmd` | Un archivo por capítulo, agrupados en una carpeta por bloque. |
 | `referencias.bib` | Bibliografía única del libro, en BibLaTeX. |
 | `estilos/` | Capas de los temas claro y oscuro, como los colores de los diagramas. |
@@ -66,7 +67,7 @@ El apartado *Fuentes* se deja vacío: Quarto coloca debajo la lista de las obras
   ````
 
 - **Solo teoría.** Sin preguntas, ejercicios, cuestionarios ni pasos de instalación o configuración. El código aparece solo cuando aclara una idea, por ejemplo un mensaje HTTP.
-- **Extensión.** Entre 3500 y 6500 palabras, lo que se lee de una sentada.
+- **Extensión.** Entre 3500 y 6500 palabras, lo que se lee de una sentada. La excepción es *Lo esencial*, que resume el libro entero para quien solo lea un capítulo: entre 7000 y 10 000 palabras.
 
 ## Fuentes y citas
 
@@ -96,7 +97,7 @@ Un capítulo está terminado cuando:
 1. sigue la plantilla: empieza por el problema, tiene al menos un ejemplo trabajado paso a paso, hace explícitos los compromisos y termina con *Para profundizar* y *Fuentes*;
 2. define cada concepto antes de usarlo y enlaza los capítulos anteriores en que se apoya;
 3. cita una fuente vigente para cada cifra y cada afirmación que no sea evidente;
-4. tiene entre 3500 y 6500 palabras;
+4. tiene la extensión que fijan las reglas de redacción;
 5. pasa `mise run comprobar`;
 6. se ha revisado renderizado, diagramas incluidos;
 7. ha pasado una revisión independiente, que se describe más abajo: lo confirmado está corregido y lo descartado, explicado en la PR.

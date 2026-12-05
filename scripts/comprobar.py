@@ -26,7 +26,7 @@ BOOK_DIR = ROOT / "_book"
 
 DEFAULT_WORD_LIMITS = (3500, 6500)
 # Capítulos con otra extensión; la razón está en CONTRIBUTING.md.
-WORD_LIMITS: dict[str, tuple[int, int]] = {}
+WORD_LIMITS: dict[str, tuple[int, int]] = {"capitulos/esencial.qmd": (7000, 10000)}
 
 FIRST_SECTION = "El problema"
 SOURCES_SECTION = "Fuentes {.unnumbered}"
