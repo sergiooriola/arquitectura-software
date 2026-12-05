@@ -10,6 +10,7 @@ Este documento recoge las convenciones del libro y lo que hace falta para dar un
 | `index.qmd` | Presentación de la guía. |
 | `capitulos/<bloque>/<capitulo>.qmd` | Un archivo por capítulo, agrupados en una carpeta por bloque. |
 | `referencias.bib` | Bibliografía única del libro, en BibLaTeX. |
+| `estilos/` | Capas de los temas claro y oscuro, como los colores de los diagramas. |
 | `docs/adr/` | Registro de decisiones sobre cómo se hace el libro. |
 | `mise.toml` | Versiones fijadas de Quarto, lychee y Python, y las tareas `pruebas` y `comprobar`. |
 | `scripts/comprobar.py` | Las comprobaciones automáticas de la definición de terminado. |
