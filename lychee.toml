@@ -11,3 +11,8 @@ timeout = 30
 accept = ["200..=299", "429"]
 scheme = ["https", "http", "file"]
 include_fragments = "full"
+
+# Los DOI se comprueban en la API de doi.org, que dice si el identificador
+# existe (200) o no (404). Si se siguiera la redirección, varias editoriales
+# (ACM, INFORMS, Emerald) responden 403 a los robots aunque el artículo exista.
+remap = ['^https://doi\.org/(.+)$ https://doi.org/api/handles/$1']
