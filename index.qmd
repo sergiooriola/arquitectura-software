@@ -2,7 +2,7 @@
 
 Esta guía recorre la arquitectura de software y de sistemas desde sus fundamentos, sin dar nada por sabido. Su propósito es la amplitud: ofrecer una base que abarque todo el campo, de modo que cualquier tema pueda estudiarse después a fondo en los recursos de referencia que se recomiendan al final de cada capítulo.
 
-Está pensada para leerse de principio a fin. Los capítulos se agrupan en bloques, cada uno se apoya en los anteriores y los enlaza cuando retoma una idea, y todos tienen una extensión que permite leerlos de una sentada.
+El primer capítulo, *Lo esencial* (@sec-esencial), condensa el libro entero: recorre todo el campo con un solo ejemplo y se queda en las ideas que explican la mayor parte de las decisiones. Leído solo, ya da una base completa. El resto del libro sirve para profundizar: los capítulos se agrupan en bloques, cada uno se apoya en los anteriores y los enlaza cuando retoma una idea, y todos se pueden leer de una sentada.
 
 ## Cómo está escrito cada capítulo {.unnumbered}
 

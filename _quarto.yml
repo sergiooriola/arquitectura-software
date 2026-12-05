@@ -14,6 +14,7 @@ book:
     center: "Texto bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)."
   chapters:
     - index.qmd
+    - capitulos/esencial.qmd
 
 # Una sola bibliografía para todo el libro: cada obra se describe una vez y los
 # capítulos la citan por su clave. No hay página de bibliografía global a

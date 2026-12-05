@@ -3,3 +3,157 @@
 % Cada obra se describe una sola vez y los capítulos la citan por su clave,
 % por ejemplo [@rfc9110]. Las convenciones (claves, tipos de entrada, fecha
 % de consulta) están en CONTRIBUTING.md.
+
+% --- Arquitectura, calidad y diseño ---
+
+@book{bass2021software, author={Bass, Len and Clements, Paul and Kazman, Rick}, title={Software Architecture in Practice}, edition={4}, series={SEI Series in Software Engineering}, publisher={Addison-Wesley}, date={2021}, isbn={978-0-13-688609-9}}
+@report{iso2023systems, author={{ISO/IEC}}, title={Systems and Software Engineering --- Systems and Software Quality Requirements and Evaluation ({SQuaRE}) --- Product Quality Model}, type={Norma internacional}, number={ISO/IEC 25010:2023}, institution={ISO/IEC}, date={2023-11}, url={https://www.iso.org/standard/78176.html}}
+@book{richards2025fundamentals, author={Richards, Mark and Ford, Neal}, title={Fundamentals of Software Architecture}, edition={2}, publisher={O'Reilly Media}, date={2025}, isbn={978-1-098-17551-1}}
+@article{fowler2003who, author={Fowler, Martin}, title={Who Needs an Architect?}, journaltitle={IEEE Software}, volume={20}, number={5}, pages={11--13}, date={2003}, doi={10.1109/MS.2003.1231144}, url={https://martinfowler.com/ieeeSoftware/whoNeedsArchitect.pdf}}
+@article{parnas1972criteria, author={Parnas, D. L.}, title={On the Criteria to Be Used in Decomposing Systems into Modules}, journaltitle={Communications of the ACM}, volume={15}, number={12}, pages={1053--1058}, date={1972-12}, doi={10.1145/361598.361623}}
+@online{cockburn2005hexagonal, author={Cockburn, Alistair}, title={The Hexagonal (Ports \& Adapters) Architecture}, note={HaT Technical Report 2005.02}, date={2005-09-04}, url={https://alistair.cockburn.us/hexagonal-architecture/}, urldate={2026-12-05}}
+@article{conway1968how, author={Conway, Melvin E.}, title={How Do Committees Invent?}, journaltitle={Datamation}, date={1968-04}, url={https://www.melconway.com/Home/Committees_Paper.html}}
+@online{fowler2015monolith, author={Fowler, Martin}, title={Monolith First}, organization={martinfowler.com}, date={2015-06-03}, url={https://martinfowler.com/bliki/MonolithFirst.html}, urldate={2026-12-05}}
+@book{newman2021building, author={Newman, Sam}, title={Building Microservices}, edition={2}, publisher={O'Reilly Media}, date={2021}, isbn={978-1-4920-3402-5}}
+@online{nygard2011documenting, author={Nygard, Michael}, title={Documenting Architecture Decisions}, organization={Cognitect}, date={2011-11-15}, url={https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions}, urldate={2026-12-05}}
+@online{brown2026c4, author={Brown, Simon}, title={The {C4} Model for Visualising Software Architecture}, url={https://c4model.com/}, urldate={2026-12-05}}
+
+% --- Rendimiento ---
+
+@book{arpacidusseau2023operating, author={Arpaci-Dusseau, Remzi H. and Arpaci-Dusseau, Andrea C.}, title={Operating Systems: Three Easy Pieces}, version={1.10}, publisher={Arpaci-Dusseau Books}, date={2023-11}, url={https://pages.cs.wisc.edu/~remzi/OSTEP/}, urldate={2026-12-05}}
+@article{dean2013tail, author={Dean, Jeffrey and Barroso, Luiz André}, title={The Tail at Scale}, journaltitle={Communications of the ACM}, volume={56}, number={2}, pages={74--80}, date={2013-02}, doi={10.1145/2408776.2408794}}
+@article{little1961proof, author={Little, John D. C.}, title={A Proof for the Queuing Formula: {$L = \lambda W$}}, journaltitle={Operations Research}, volume={9}, number={3}, pages={383--387}, date={1961-06}, doi={10.1287/opre.9.3.383}}
+@online{adan2015queueing, author={Adan, Ivo and Resing, Jacques}, title={Queueing Systems}, organization={Eindhoven University of Technology}, date={2015-03-26}, url={https://www.win.tue.nl/~iadan/queueing.pdf}, urldate={2026-12-05}}
+
+% --- Redes y APIs ---
+
+@online{aws2026cloudfront, organization={{Amazon Web Services}}, title={What Is {Amazon} {CloudFront}?}, titleaddon={Amazon CloudFront Developer Guide}, url={https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html}, urldate={2026-12-05}}
+@online{aws2026elb, organization={{Amazon Web Services}}, title={What Is {Elastic} {Load} {Balancing}?}, titleaddon={Elastic Load Balancing User Guide}, url={https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html}, urldate={2026-12-05}}
+@report{rfc1034, author={Mockapetris, P.}, title={Domain Names - Concepts and Facilities}, type={RFC}, number={1034}, institution={IETF}, date={1987-11}, doi={10.17487/RFC1034}, url={https://www.rfc-editor.org/info/rfc1034}}
+@report{rfc9293, author={Eddy, W.}, title={Transmission Control Protocol ({TCP})}, type={RFC}, number={9293}, institution={IETF}, date={2022-08}, doi={10.17487/RFC9293}, url={https://www.rfc-editor.org/info/rfc9293}}
+@report{rfc9000, author={Iyengar, J. and Thomson, M.}, title={{QUIC}: A {UDP}-Based Multiplexed and Secure Transport}, type={RFC}, number={9000}, institution={IETF}, date={2021-05}, doi={10.17487/RFC9000}, url={https://www.rfc-editor.org/info/rfc9000}}
+@report{rfc9846, author={Rescorla, E.}, title={The Transport Layer Security ({TLS}) Protocol Version 1.3}, type={RFC}, number={9846}, institution={IETF}, date={2026-07}, doi={10.17487/RFC9846}, url={https://www.rfc-editor.org/info/rfc9846}}
+@report{rfc9110, author={Fielding, R. and Nottingham, M. and Reschke, J.}, title={{HTTP} Semantics}, type={RFC}, number={9110}, institution={IETF}, date={2022-06}, doi={10.17487/RFC9110}, url={https://www.rfc-editor.org/info/rfc9110}}
+@report{rfc9113, author={Thomson, M. and Benfield, C.}, title={{HTTP/2}}, type={RFC}, number={9113}, institution={IETF}, date={2022-06}, doi={10.17487/RFC9113}, url={https://www.rfc-editor.org/info/rfc9113}}
+@report{rfc9114, author={Bishop, M.}, title={{HTTP/3}}, type={RFC}, number={9114}, institution={IETF}, date={2022-06}, doi={10.17487/RFC9114}, url={https://www.rfc-editor.org/info/rfc9114}}
+@report{rfc6585, author={Nottingham, M. and Fielding, R.}, title={Additional {HTTP} Status Codes}, type={RFC}, number={6585}, institution={IETF}, date={2012-04}, doi={10.17487/RFC6585}, url={https://www.rfc-editor.org/info/rfc6585}}
+@thesis{fielding2000architectural, author={Fielding, Roy Thomas}, title={Architectural Styles and the Design of Network-Based Software Architectures}, type={phdthesis}, institution={University of California, Irvine}, date={2000}, url={https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm}}
+@online{openapi2026openapi, organization={OpenAPI Initiative}, title={{OpenAPI} Specification}, version={3.2.1}, date={2026-09-10}, url={https://spec.openapis.org/oas/latest.html}, urldate={2026-12-05}}
+@online{grpc2026introduction, organization={gRPC Authors}, title={Introduction to {gRPC}}, url={https://grpc.io/docs/what-is-grpc/introduction/}, urldate={2026-12-05}}
+@online{grpc2026faq, organization={gRPC Authors}, title={{FAQ}}, url={https://grpc.io/docs/what-is-grpc/faq/}, urldate={2026-12-05}}
+@online{graphql2026graphql, organization={GraphQL Foundation}, title={{GraphQL} Specification}, version={September 2026}, date={2026-11-12}, url={https://spec.graphql.org/}, urldate={2026-12-05}}
+
+% --- Datos ---
+
+@online{postgresql2026glossary, organization={{PostgreSQL Global Development Group}}, title={Glossary}, titleaddon={PostgreSQL 19 Documentation}, url={https://www.postgresql.org/docs/19/glossary.html}, urldate={2026-12-05}}
+@online{postgresql2026transaction, organization={{PostgreSQL Global Development Group}}, title={Transaction Isolation}, titleaddon={PostgreSQL 19 Documentation}, url={https://www.postgresql.org/docs/19/transaction-iso.html}, urldate={2026-12-05}}
+@online{postgresql2026locking, organization={{PostgreSQL Global Development Group}}, title={Explicit Locking}, titleaddon={PostgreSQL 19 Documentation}, url={https://www.postgresql.org/docs/19/explicit-locking.html}, urldate={2026-12-05}}
+@online{postgresql2026createindex, organization={{PostgreSQL Global Development Group}}, title={{CREATE INDEX}}, titleaddon={PostgreSQL 19 Documentation}, url={https://www.postgresql.org/docs/19/sql-createindex.html}, urldate={2026-12-05}}
+@online{postgresql2026replication, organization={{PostgreSQL Global Development Group}}, title={High Availability, Load Balancing, and Replication}, titleaddon={PostgreSQL 19 Documentation}, url={https://www.postgresql.org/docs/19/high-availability.html}, urldate={2026-12-05}}
+@online{microsoft2025cacheaside, organization={Microsoft}, title={Cache-Aside Pattern}, titleaddon={Azure Architecture Center}, date={2025-09-11}, url={https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside}, urldate={2026-12-05}}
+@online{aws2026readreplicas, organization={{Amazon Web Services}}, title={Working with {DB} Instance Read Replicas}, titleaddon={Amazon RDS User Guide}, url={https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html}, urldate={2026-12-05}}
+@online{aws2026s3consistency, organization={{Amazon Web Services}}, title={What Is {Amazon S3}?}, titleaddon={Amazon S3 User Guide}, url={https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html}, urldate={2026-12-05}}
+@article{robertson2009probabilistic, author={Robertson, Stephen and Zaragoza, Hugo}, title={The Probabilistic Relevance Framework: {BM25} and Beyond}, journaltitle={Foundations and Trends in Information Retrieval}, volume={4}, number={1--2}, pages={1--174}, date={2009}, doi={10.1561/1500000019}}
+@online{elastic2026similarity, organization={Elastic}, title={Similarity}, titleaddon={Elasticsearch Reference}, url={https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/similarity}, urldate={2026-12-05}}
+@article{malkov2020efficient, author={Malkov, Yu. A. and Yashunin, D. A.}, title={Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs}, journaltitle={IEEE Transactions on Pattern Analysis and Machine Intelligence}, volume={42}, number={4}, pages={824--836}, date={2020-04}, doi={10.1109/TPAMI.2018.2889473}}
+@online{openai2026embeddings, organization={OpenAI}, title={Vector Embeddings}, url={https://developers.openai.com/api/docs/guides/embeddings}, urldate={2026-12-05}}
+@book{kleppmann2026designing, author={Kleppmann, Martin and Riccomini, Chris}, title={Designing Data-Intensive Applications}, subtitle={The Big Ideas Behind Reliable, Scalable, and Maintainable Systems}, edition={2}, publisher={O'Reilly Media}, date={2026}, isbn={978-1-098-11906-5}}
+
+% --- Sistemas distribuidos ---
+
+@online{deutsch2026eight, author={Deutsch, Peter}, title={The Eight Fallacies of Distributed Computing}, organization={nighthacks.com}, url={https://nighthacks.com/jag/res/Fallacies.html}, urldate={2026-12-05}}
+@online{brooker2019timeouts, author={Brooker, Marc}, title={Timeouts, Retries, and Backoff with Jitter}, organization={Amazon Web Services}, note={The Amazon Builders' Library}, date={2019-12-05}, url={https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter}, urldate={2026-12-05}}
+@online{jena2026idempotency, author={Jena, J. and Dalal, S. and Tishkin, D.}, title={The {Idempotency-Key} {HTTP} Header Field}, organization={IETF}, note={Internet-Draft draft-ietf-httpapi-idempotency-key-header-09, trabajo en curso}, date={2026-11-21}, url={https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/}, urldate={2026-12-05}}
+@online{fowler2014circuitbreaker, author={Fowler, Martin}, title={CircuitBreaker}, organization={martinfowler.com}, date={2014-03-06}, url={https://martinfowler.com/bliki/CircuitBreaker.html}, urldate={2026-12-05}}
+@book{nygard2018release, author={Nygard, Michael T.}, title={Release It!}, subtitle={Design and Deploy Production-Ready Software}, edition={2}, publisher={Pragmatic Bookshelf}, date={2018}, isbn={978-1-68050-239-8}}
+@incollection{ulrich2016addressing, author={Ulrich, Mike}, title={Addressing Cascading Failures}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/addressing-cascading-failures/}}
+@incollection{forerocuervo2016handling, author={Forero Cuervo, Alejandro}, title={Handling Overload}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/handling-overload/}}
+@online{amazon2026throttle, organization={{Amazon Web Services}}, title={Throttle Requests to Your {REST} {APIs} for Better Throughput in {API} {Gateway}}, url={https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html}, urldate={2026-12-05}}
+@online{apache2026introduction, organization={Apache Software Foundation}, title={Introduction}, titleaddon={Apache Kafka 4.4 Documentation}, url={https://kafka.apache.org/44/getting-started/introduction/}, urldate={2026-12-05}}
+@online{apache2026design, organization={Apache Software Foundation}, title={Design}, titleaddon={Apache Kafka 4.4 Documentation}, url={https://kafka.apache.org/44/design/design/}, urldate={2026-12-05}}
+@article{gilbert2002brewer, author={Gilbert, Seth and Lynch, Nancy}, title={Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services}, journaltitle={ACM SIGACT News}, volume={33}, number={2}, pages={51--59}, date={2002-06}, doi={10.1145/564585.564601}}
+@article{brewer2012cap, author={Brewer, Eric}, title={{CAP} Twelve Years Later: How the ``Rules'' Have Changed}, journaltitle={Computer}, volume={45}, number={2}, pages={23--29}, date={2012-02}, doi={10.1109/MC.2012.37}}
+@article{abadi2012consistency, author={Abadi, Daniel}, title={Consistency Tradeoffs in Modern Distributed Database System Design: {CAP} Is Only Part of the Story}, journaltitle={Computer}, volume={45}, number={2}, pages={37--42}, date={2012-02}, doi={10.1109/MC.2012.33}}
+@inproceedings{ongaro2014search, author={Ongaro, Diego and Ousterhout, John}, title={In Search of an Understandable Consensus Algorithm}, booktitle={2014 USENIX Annual Technical Conference (USENIX ATC 14)}, publisher={USENIX Association}, pages={305--319}, date={2014-06}, url={https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro}}
+@inproceedings{garciamolina1987sagas, author={Garcia-Molina, Hector and Salem, Kenneth}, title={Sagas}, booktitle={Proceedings of the 1987 ACM SIGMOD International Conference on Management of Data}, pages={249--259}, date={1987}, doi={10.1145/38713.38742}}
+@online{richardson2026transactional, author={Richardson, Chris}, title={Pattern: Transactional Outbox}, organization={microservices.io}, url={https://microservices.io/patterns/data/transactional-outbox.html}, urldate={2026-12-05}}
+
+% --- Infraestructura ---
+
+@report{mell2011nist, author={Mell, Peter and Grance, Tim}, title={The {NIST} Definition of Cloud Computing}, type={NIST Special Publication}, number={800-145}, institution={National Institute of Standards and Technology}, date={2011-09}, doi={10.6028/NIST.SP.800-145}}
+@online{manpages2026namespaces, organization={Linux man-pages project}, title={namespaces(7)}, url={https://man7.org/linux/man-pages/man7/namespaces.7.html}, urldate={2026-12-05}}
+@online{manpages2026cgroups, organization={Linux man-pages project}, title={cgroups(7)}, url={https://man7.org/linux/man-pages/man7/cgroups.7.html}, urldate={2026-12-05}}
+@online{oci2025image, organization={Open Container Initiative}, title={{OCI} Image Format Specification}, version={1.1.1}, date={2025-03-03}, url={https://github.com/opencontainers/image-spec/releases/tag/v1.1.1}, urldate={2026-12-05}}
+@online{kubernetes2026overview, organization={{The Kubernetes Authors}}, title={Overview}, url={https://kubernetes.io/docs/concepts/overview/}, urldate={2026-12-05}}
+@online{kubernetes2026pods, organization={{The Kubernetes Authors}}, title={Pods}, url={https://kubernetes.io/docs/concepts/workloads/pods/}, urldate={2026-12-05}}
+@online{kubernetes2026service, organization={{The Kubernetes Authors}}, title={Service}, url={https://kubernetes.io/docs/concepts/services-networking/service/}, urldate={2026-12-05}}
+@online{kubernetes2026hpa, organization={{The Kubernetes Authors}}, title={Horizontal Pod Autoscaling}, url={https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/}, urldate={2026-12-05}}
+@online{aws2026lambdalifecycle, organization={{Amazon Web Services}}, title={Understanding the Lambda Execution Environment Lifecycle}, titleaddon={AWS Lambda Developer Guide}, url={https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html}, urldate={2026-12-05}}
+@online{aws2026lambdatimeout, organization={{Amazon Web Services}}, title={Configure Lambda Event Function Timeout}, titleaddon={AWS Lambda Developer Guide}, url={https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html}, urldate={2026-12-05}}
+@online{aws2026lambdapricing, organization={{Amazon Web Services}}, title={{AWS Lambda} Pricing}, url={https://aws.amazon.com/lambda/pricing/}, urldate={2026-12-05}}
+@online{aws2026regions, organization={{Amazon Web Services}}, title={{AWS} Regions and Availability Zones}, url={https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html}, urldate={2026-12-05}}
+@online{aws2026shared, organization={{Amazon Web Services}}, title={Shared Responsibility Model}, url={https://aws.amazon.com/compliance/shared-responsibility-model/}, urldate={2026-12-05}}
+@online{google2026compare, organization={{Google Cloud}}, title={Compare {AWS} and {Azure} Services to {Google Cloud}}, url={https://docs.cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison}, urldate={2026-12-05}}
+@online{microsoft2026awsprofessionals, organization={Microsoft}, title={Azure for {AWS} Professionals}, titleaddon={Azure Architecture Center}, date={2026-05-06}, url={https://learn.microsoft.com/en-us/azure/architecture/aws-professional/}, urldate={2026-12-05}}
+@online{hashicorp2026terraform, organization={HashiCorp}, title={What Is {Terraform}?}, url={https://developer.hashicorp.com/terraform/intro}, urldate={2026-12-05}}
+@online{hashicorp2026state, organization={HashiCorp}, title={State}, titleaddon={Terraform Language Documentation}, url={https://developer.hashicorp.com/terraform/language/state}, urldate={2026-12-05}}
+@online{opentofu2026faq, organization={OpenTofu}, title={Frequently Asked Questions}, url={https://opentofu.org/faq/}, urldate={2026-12-05}}
+@online{finops2026finops, organization={{FinOps Foundation}}, title={What Is {FinOps}?}, date={2026-11}, url={https://www.finops.org/introduction/what-is-finops/}, urldate={2026-12-05}}
+@online{microsoft2026bandwidth, organization={Microsoft}, title={Bandwidth Pricing}, url={https://azure.microsoft.com/en-us/pricing/details/bandwidth/}, urldate={2026-12-05}}
+
+% --- Seguridad ---
+
+@online{owasp2026password, organization={OWASP Cheat Sheet Series}, title={Password Storage Cheat Sheet}, date={2026-10-30}, url={https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html}, urldate={2026-12-05}}
+@online{fido2026passkeys, organization={FIDO Alliance}, title={Passkeys}, url={https://fidoalliance.org/passkeys/}, urldate={2026-12-05}}
+@report{rfc7519, author={Jones, M. and Bradley, J. and Sakimura, N.}, title={{JSON} Web Token ({JWT})}, type={RFC}, number={7519}, institution={IETF}, date={2015-05}, doi={10.17487/RFC7519}, url={https://www.rfc-editor.org/info/rfc7519}}
+@report{rfc6749, author={Hardt, D.}, title={The {OAuth} 2.0 Authorization Framework}, type={RFC}, number={6749}, institution={IETF}, date={2012-10}, doi={10.17487/RFC6749}, url={https://www.rfc-editor.org/info/rfc6749}}
+@report{rfc9700, author={Lodderstedt, T. and Bradley, J. and Labunets, A. and Fett, D.}, title={Best Current Practice for {OAuth} 2.0 Security}, type={RFC}, number={9700}, institution={IETF}, date={2025-01}, doi={10.17487/RFC9700}, url={https://www.rfc-editor.org/info/rfc9700}}
+@online{sakimura2023openid, author={Sakimura, N. and Bradley, J. and Jones, M. and de Medeiros, B. and Mortimore, C.}, title={{OpenID Connect} Core 1.0 Incorporating Errata Set 2}, organization={OpenID Foundation}, date={2023-12-15}, url={https://openid.net/specs/openid-connect-core-1_0.html}, urldate={2026-12-05}}
+@online{nist2026least, organization={National Institute of Standards and Technology}, title={Least Privilege}, titleaddon={CSRC Glossary}, url={https://csrc.nist.gov/glossary/term/least_privilege}, urldate={2026-12-05}}
+@report{rose2020zero, author={Rose, Scott and Borchert, Oliver and Mitchell, Stu and Connelly, Sean}, title={Zero Trust Architecture}, type={NIST Special Publication}, number={800-207}, institution={National Institute of Standards and Technology}, date={2020-08}, doi={10.6028/NIST.SP.800-207}}
+@online{owasp2025top, organization={OWASP Foundation}, title={{OWASP} Top 10:2025}, date={2025}, url={https://top10.owasp.org/2025/}, urldate={2026-12-05}}
+@online{owasp2026threat, organization={OWASP Cheat Sheet Series}, title={Threat Modeling Cheat Sheet}, date={2026-10-12}, url={https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html}, urldate={2026-12-05}}
+
+% --- Observabilidad, operación y entrega ---
+
+@online{fowler2013continuous, author={Fowler, Martin}, title={Continuous Delivery}, organization={martinfowler.com}, date={2013-05-30}, url={https://martinfowler.com/bliki/ContinuousDelivery.html}, urldate={2026-12-05}}
+@online{opentelemetry2026observability, organization={OpenTelemetry}, title={Observability Primer}, date={2026-04-23}, url={https://opentelemetry.io/docs/concepts/observability-primer/}, urldate={2026-12-05}}
+@online{opentelemetry2026what, organization={OpenTelemetry}, title={What Is {OpenTelemetry}?}, date={2026-10-21}, url={https://opentelemetry.io/docs/what-is-opentelemetry/}, urldate={2026-12-05}}
+@online{kanzhelev2021trace, author={Kanzhelev, Sergey and McLean, Morgan and Reitbauer, Alois and Drutu, Bogdan and Molnar, Nik and Shkuro, Yuri}, title={Trace Context}, organization={W3C}, note={W3C Recommendation}, date={2021-11-23}, url={https://www.w3.org/TR/trace-context-1/}, urldate={2026-12-05}}
+@incollection{jones2016service, author={Jones, Chris and Wilkes, John and Murphy, Niall and Smith, Cody}, title={Service Level Objectives}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/service-level-objectives/}}
+@incollection{alvidrez2016embracing, author={Alvidrez, Marc}, title={Embracing Risk}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/embracing-risk/}}
+@incollection{stribblehill2016managing, author={Stribblehill, Andrew}, title={Managing Incidents}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/managing-incidents/}}
+@incollection{lunney2016postmortem, author={Lunney, John and Lueder, Sue}, title={Postmortem Culture: Learning from Failure}, booktitle={Site Reliability Engineering: How Google Runs Production Systems}, editor={Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard}, publisher={O'Reilly Media}, date={2016}, url={https://sre.google/sre-book/postmortem-culture/}}
+@incollection{thurgood2018alerting, author={Thurgood, Steven and Frame, Jess and Lenton, Anthony and Quinito, Carmela and Tolchanov, Anton and Trdin, Nejc}, title={Alerting on {SLOs}}, booktitle={The Site Reliability Workbook: Practical Ways to Implement SRE}, editor={Beyer, Betsy and Murphy, Niall Richard and Rensin, David K. and Kawahara, Kent and Thorne, Stephen}, publisher={O'Reilly Media}, date={2018}, url={https://sre.google/workbook/alerting-on-slos/}}
+@incollection{warner2018canarying, author={Warner, Alec and Davidovič, Štěpán and Hidalgo, Alex and Beyer, Betsy and Smith, Kyle and Duftler, Matt}, title={Canarying Releases}, booktitle={The Site Reliability Workbook: Practical Ways to Implement SRE}, editor={Beyer, Betsy and Murphy, Niall Richard and Rensin, David K. and Kawahara, Kent and Thorne, Stephen}, publisher={O'Reilly Media}, date={2018}, url={https://sre.google/workbook/canarying-releases/}}
+@online{aws2021disaster, organization={{Amazon Web Services}}, title={Disaster Recovery of Workloads on {AWS}: Recovery in the Cloud}, date={2021-02-12}, url={https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/business-continuity-plan-bcp.html}, urldate={2026-12-05}}
+@online{vocke2018practical, author={Vocke, Ham}, title={The Practical Test Pyramid}, organization={martinfowler.com}, date={2018-02-26}, url={https://martinfowler.com/articles/practical-test-pyramid.html}, urldate={2026-12-05}}
+@online{fowler2024continuous, author={Fowler, Martin}, title={Continuous Integration}, organization={martinfowler.com}, date={2024-01-18}, url={https://martinfowler.com/articles/continuousIntegration.html}, urldate={2026-12-05}}
+@online{harvey2026dora, author={Harvey, Nathen}, title={{DORA}'s Software Delivery Performance Metrics}, organization={DORA}, date={2026-01-05}, url={https://dora.dev/guides/dora-metrics/}, urldate={2026-12-05}}
+@online{fowler2010blue, author={Fowler, Martin}, title={BlueGreenDeployment}, organization={martinfowler.com}, date={2010-03-01}, url={https://martinfowler.com/bliki/BlueGreenDeployment.html}, urldate={2026-12-05}}
+@online{hodgson2017feature, author={Hodgson, Pete}, title={Feature Toggles (aka Feature Flags)}, organization={martinfowler.com}, date={2017-10-09}, url={https://martinfowler.com/articles/feature-toggles.html}, urldate={2026-12-05}}
+@online{sato2014parallel, author={Sato, Danilo}, title={ParallelChange}, organization={martinfowler.com}, date={2014-05-13}, url={https://martinfowler.com/bliki/ParallelChange.html}, urldate={2026-12-05}}
+
+% --- Sistemas con modelos de lenguaje ---
+
+@online{anthropic2026glossary, organization={Anthropic}, title={Glossary}, url={https://platform.claude.com/docs/en/about-claude/glossary}, urldate={2026-12-05}}
+@online{anthropic2026context, organization={Anthropic}, title={Context Windows}, url={https://platform.claude.com/docs/en/build-with-claude/context-windows}, urldate={2026-12-05}}
+@online{anthropic2026rate, organization={Anthropic}, title={Rate Limits}, url={https://platform.claude.com/docs/en/api/rate-limits}, urldate={2026-12-05}}
+@online{anthropic2026errors, organization={Anthropic}, title={Errors}, url={https://platform.claude.com/docs/en/api/errors}, urldate={2026-12-05}}
+@online{anthropic2026streaming, organization={Anthropic}, title={Streaming Messages}, url={https://platform.claude.com/docs/en/build-with-claude/streaming}, urldate={2026-12-05}}
+@online{anthropic2026batch, organization={Anthropic}, title={Batch Processing}, url={https://platform.claude.com/docs/en/build-with-claude/batch-processing}, urldate={2026-12-05}}
+@online{anthropic2026prompt, organization={Anthropic}, title={Prompt Caching}, url={https://platform.claude.com/docs/en/build-with-claude/prompt-caching}, urldate={2026-12-05}}
+@online{anthropic2026pricing, organization={Anthropic}, title={Pricing}, url={https://platform.claude.com/docs/en/about-claude/pricing}, urldate={2026-12-05}}
+@online{anthropic2026define, organization={Anthropic}, title={Define Success Criteria and Build Evaluations}, url={https://platform.claude.com/docs/en/test-and-evaluate/develop-tests}, urldate={2026-12-05}}
+@online{anthropic2026structured, organization={Anthropic}, title={Structured Outputs}, url={https://platform.claude.com/docs/en/build-with-claude/structured-outputs}, urldate={2026-12-05}}
+@online{anthropic2026tool, organization={Anthropic}, title={Tool Use with {Claude}}, url={https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview}, urldate={2026-12-05}}
+@online{anthropic2024introducing, organization={Anthropic}, title={Introducing Contextual Retrieval}, date={2024-09-19}, url={https://www.anthropic.com/engineering/contextual-retrieval}, urldate={2026-12-05}}
+@online{schluntz2024building, author={Schluntz, Erik and Zhang, Barry}, title={Building Effective Agents}, organization={Anthropic}, date={2024-12-19}, url={https://www.anthropic.com/engineering/building-effective-agents}, urldate={2026-12-05}}
+@online{openai2026rate, organization={OpenAI}, title={Rate Limits}, url={https://developers.openai.com/api/docs/guides/rate-limits}, urldate={2026-12-05}}
+@online{openai2026batch, organization={OpenAI}, title={Batch {API}}, url={https://developers.openai.com/api/docs/guides/batch}, urldate={2026-12-05}}
+@online{openai2026evaluation, organization={OpenAI}, title={Evaluation Best Practices}, url={https://developers.openai.com/api/docs/guides/evaluation-best-practices}, urldate={2026-12-05}}
+@online{aws2026route, organization={{Amazon Web Services}}, title={Route Model Inference Requests across {AWS} Regions with Cross-Region Inference}, titleaddon={Amazon Bedrock User Guide}, url={https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html}, urldate={2026-12-05}}
+@online{mcp2026specification, organization={Model Context Protocol}, title={Specification}, version={2026-07-28}, url={https://modelcontextprotocol.io/specification/2026-07-28}, urldate={2026-12-05}}
+@online{owasp2026top, organization={OWASP Gen AI Security Project}, title={{OWASP} Top 10 for {LLM} Applications 2026}, url={https://genai.owasp.org/top-10-for-llm-applications-2026/}, urldate={2026-12-05}}
+@inproceedings{lewis2020retrieval, author={Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and Küttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rocktäschel, Tim and Riedel, Sebastian and Kiela, Douwe}, title={Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks}, booktitle={Advances in Neural Information Processing Systems 33}, pages={9459--9474}, date={2020}, url={https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html}}
+@book{beyer2026site, editor={Beyer, Betsy and Jones, Chris and Leng, Christof and Huska, David and Petoff, Jennifer and Murphy, Niall Richard}, title={Site Reliability Engineering}, subtitle={How Google Runs Production Systems}, edition={2}, publisher={O'Reilly Media}, date={2026}, isbn={9798341607682}, url={https://sre.google/books/}}
