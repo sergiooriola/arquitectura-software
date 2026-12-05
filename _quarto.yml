@@ -6,7 +6,12 @@ lang: es
 book:
   title: "Arquitectura de software y de sistemas"
   subtitle: "Una guía desde los fundamentos"
+  site-url: https://sergiooriola.github.io/arquitectura-software/
+  repo-url: https://github.com/sergiooriola/arquitectura-software
+  repo-actions: [issue]
   search: true
+  page-footer:
+    center: "Texto bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)."
   chapters:
     - index.qmd
 
