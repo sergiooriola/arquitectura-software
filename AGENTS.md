@@ -19,7 +19,7 @@ Lo pendiente son las incidencias de GitHub: una por capítulo, agrupadas en un h
    - `codex --search exec -s read-only --ephemeral "Revisa los cambios de esta rama respecto a main (git diff main...HEAD) según «Cómo se revisa un capítulo» de CONTRIBUTING.md. Comprueba en la web cada fuente citada. Informa solo de problemas reales, cada uno con archivo:línea, qué falla y cómo corregirlo."`. (`codex review` no admite instrucciones propias junto con `--base`.)
    - `gemini-review --base main`, que no tiene acceso a la red, así que solo revisa la exactitud técnica y el orden de los conceptos.
 
-   En las PR que no son de capítulos (herramientas, CI), basta `codex review --base main` y `gemini-review --base main`.
+   En las PR que no son de capítulos (herramientas, CI), basta `pr-review --author <claude|codex|gemini>`, con la herramienta que escribió el cambio.
 
    Corrige lo confirmado y explica en la PR lo que descartes.
 5. **PR** con la plantilla del repositorio. Fusiónala tú cuando la revisión esté hecha y la CI en verde sobre el mismo commit: el propietario autorizó el 5 de diciembre de 2026 que los agentes fusionen sin pedirle aprobación en este repositorio, aunque sea público y aunque la PR toque la CI, las comprobaciones o estas instrucciones. Cuéntale en tu resumen qué has fusionado.
