@@ -110,7 +110,7 @@ Un capítulo está terminado cuando:
 - que cada capítulo está en la lista de capítulos de `_quarto.yml`, tiene un identificador `sec-…`, empieza por *El problema* y termina con *Compromisos*, *En resumen*, *Para profundizar* y *Fuentes*, este último vacío;
 - que cada diagrama tiene etiqueta y pie;
 - que la extensión está dentro de los límites;
-- que todos los enlaces del libro y de la documentación responden; los que apuntan a la web del libro se comprueban contra el libro recién generado.
+- que ningún enlace del libro ni de la documentación está roto (si una web no contesta a tiempo, se avisa pero no falla); los que apuntan a la web del libro se comprueban contra el libro recién generado.
 
 Lo demás de la definición de terminado lo juzga la revisión.
 

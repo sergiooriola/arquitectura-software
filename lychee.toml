@@ -7,6 +7,9 @@ cache = true
 max_cache_age = "1d"
 max_retries = 3
 timeout = 30
+# Que un servidor no conteste a tiempo no dice que el enlace esté roto: se avisa en
+# el resumen, pero no falla. Un 404 o un dominio que no existe sí fallan.
+accept_timeouts = true
 # 429 significa que el servidor limita la tasa de peticiones: el enlace existe.
 accept = ["200..=299", "429"]
 scheme = ["https", "http", "file"]
